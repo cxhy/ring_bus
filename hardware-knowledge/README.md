@@ -16,6 +16,12 @@ kb=./hardware-knowledge/knowledge.py
 
 日常 RTL 设计与评审用 [hardware-principles](../.agents/skills/hardware-principles/SKILL.md)。保留通用标签，把“仲裁 反压”换成当前任务的主题或编号。`read` 按 ID、标题或标签匹配任一词，返回等级、适用条件、规则与例外。用 `list` 核对专项覆盖范围。查询失败时报告错误。两条命令都过滤暂停、替代和归档项。直接读生成文件会绕过过滤。
 
+## 长期维护
+
+在项目根目录用 `bd show ring_bus-y9h` 查看阶段结论和后续工作。真实 RTL 任务中，若某条原则改变了设计决定、造成误判或遗漏了风险，在原任务中记下原则 ID、版本、当时的判断和可复查的证据位置。用 `bd dep relate ring_bus-y9h <工单ID>` 关联原任务。
+
+同类问题优先[补充案例](#新建候选或补充案例)。需要独立跟进的修订、[复核与退出](#复核与退出)或[效果评估](design-principles.md#如何判断一条原则值得保留)，在长期工单下建子任务。结论和证据记在子任务中，验收后只关闭该子任务。
+
 ## 新建候选或补充案例
 
 维护时用 `$maintain-hardware-knowledge`。先运行 `"$kb" status` 查重。同一失效模式优先补案例。以下示例会写入本地库，已有目录不会被覆盖。
