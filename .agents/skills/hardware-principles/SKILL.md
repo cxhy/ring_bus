@@ -1,11 +1,17 @@
 ---
 name: hardware-principles
-description: 讨论、设计、实现或评审 ring_bus 可综合 Verilog 或 SystemVerilog 时，按主题查询项目已发布的硬件原则。纯软件、UVM 和资料维护跳过。
+description: 讨论、设计、实现或评审 ring_bus 可综合 Verilog 或 SystemVerilog 时，查询本地生效的通用硬件原则和相关 RTL 专项原则。纯软件、UVM 和资料维护跳过。
 ---
 
 # 查阅硬件原则
 
-在项目根目录执行 `./hardware-knowledge/knowledge.py read 仲裁 反压`，将主题词换成本次设计的 ID、标题或标签。多个词匹配任一项。没有匹配时用 `./hardware-knowledge/knowledge.py list` 核对标题和标签，再按相关 ID 查询。
+在决定架构或修复方案前，从项目根目录查询。直接实现或评审时也先查。下例查询仲裁和反压。
+
+```bash
+./hardware-knowledge/knowledge.py read 通用硬件设计哲学 仲裁 反压
+```
+
+保留“通用硬件设计哲学”，其余词换成本次任务涉及的 ID、标题或标签。多个词匹配任一项。检查任务是否还涉及接口周期、位宽、事务、复位等约束。若只查到通用项或不确定是否漏项，用 `./hardware-knowledge/knowledge.py list` 核对标题和标签，再按相关 ID 补查。按适用条件和例外筛选，交付前用同样的主题和 ID 复查。
 
 只用本次 `read` 和 `list` 的输出。命令成功但无适用项时报告“无适用原则”，命令失败时报告“查询失败”和原因。两者都不能视为通过。不要直接读生成文件、候选、原始案例或审批资料，也不要转入维护流程。
 
