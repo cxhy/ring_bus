@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "functional"
+title = "事务守恒"
+topics = ["数据与控制正确性", "事务", "FIFO", "队列", "总线", "流水线", "同拍", "丢失", "重复"]
+level = "MUST"
+applies = "设计有接收、暂存、转发或取消行为的事务通路。"
+rule = "按协议逐笔核对接收、在途、交付和取消。每笔已接收事务都应有可追踪的去向，避免丢失、重复或意外覆盖。"
+exceptions = "拆分、合并、广播和重试先定义对应关系。复位清空与合法取消按协议单独记账。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:49。"
+evidence = ["ring_bus/pop-push"]

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "设计不变量"
+topics = ["可验证性", "不变量", "互斥", "容量", "顺序", "守恒", "断言", "SVA"]
+level = "SHOULD"
+applies = "定义状态、仲裁、缓冲或事务顺序时。"
+rule = "把互斥、容量、顺序和守恒要求表述为可检查的属性，说明采样事件、适用条件及例外。"
+exceptions = "属性只覆盖规格要求的关系。允许并行授权或乱序时，按实际冲突域或顺序域限定范围。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:57。"
+evidence = []

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "functional"
+title = "反压正确性"
+topics = ["数据与控制正确性", "反压", "仲裁", "握手", "流控", "ready/valid", "stall"]
+level = "MUST"
+applies = "接收方可以暂停接收，发送方或中间级仍可能选择或更新数据。"
+rule = "按协议明确停顿期间必须保持的数据、有效信号和控制字段。仅在相应推进条件满足时，才改变影响待接收传输的状态。"
+exceptions = "复位、取消或允许持续采样变化数据时遵循协议。输出已缓存时，上游选择可以独立变化。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:50，原案例见 ring_bus-703、72af753:hardware-knowledge/principles/RTL-STALL-HOLD/。"
+evidence = ["ring_bus/grant-switch"]

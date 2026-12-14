@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "functional"
+title = "周期契约"
+topics = ["微架构设计", "接口", "握手", "延迟", "吞吐", "停顿", "周期"]
+level = "MUST"
+applies = "设计或修改具有采样、传输或完成事件的接口。"
+rule = "明确接口的采样边沿、生效周期、延迟、吞吐和停顿行为，并保证实现满足约定的周期关系。"
+exceptions = "延迟可变时按协议约定完成条件、上下界及环境假设。未确认的外部行为须回到规格讨论。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:44，第 20 至 23 行的分工已在入库时确认。"
+evidence = ["ring_bus/one-cycle"]

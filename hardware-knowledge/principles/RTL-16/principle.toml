@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "安全性与活性"
+topics = ["可验证性", "安全性", "活性", "死锁", "饥饿", "公平性", "仲裁", "环网", "形式验证"]
+level = "SHOULD"
+applies = "多个请求竞争资源或存在等待依赖。"
+rule = "分别说明禁止发生的错误和最终必须完成的事务。对进展要求列出环境假设，并区分最终完成与有界等待。"
+exceptions = "协议仅承诺尽力服务时，明确可能饥饿的情形。缺少上界约定时不推断固定延迟。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:58。"
+evidence = []

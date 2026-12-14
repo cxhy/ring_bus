@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "周期优先"
+topics = ["通用硬件设计哲学", "周期", "时序", "流水", "停顿"]
+level = "SHOULD"
+applies = "设计或修改带时钟的可观察行为。"
+rule = "先定义采样边沿、行为生效的周期和停顿时的行为，再组织逻辑。"
+exceptions = "纯组合路径只需明确输入与输出关系。可变延迟按事件或范围表达。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:31。"
+evidence = []

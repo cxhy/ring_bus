@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "状态归属"
+topics = ["微架构设计", "状态", "FSM", "计数器", "寄存器", "更新"]
+level = "SHOULD"
+applies = "多个事件、进程或模块能影响同一状态。"
+rule = "为每个状态明确更新责任，列出更新、保持和清除条件。"
+exceptions = "多端口存储或分片状态可以分工维护，需明确写入范围和冲突处理。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:45。"
+evidence = []

@@ -1,61 +1,72 @@
-# 硬件设计原则讨论稿
-
-2026-12-14 · `ring_bus-jy1` · 供工程师讨论和维护。下文编号用于追踪讨论，条文和等级尚待逐条确认。日常设计与评审只查[已生效原则](README.md#查询已生效原则)。
+# 硬件设计原则索引
 
 ## 第一版选择
 
-2026-12-14 · `ring_bus-efi` · 已确认保留 A 至 F 的 21 条。G 组的 `RTL-STALL-HOLD` 仅作为 [RTL-08 的反压案例](#用-rtl-08-区分行为要求和实现选择)留存，不单独接入第一版。批量评估后续再做。
+2026-12-14 · `ring_bus-efi` 确定范围，`ring_bus-59m` 按确认的分工录入 A 至 F 共 21 条。原 G 组的 `RTL-STALL-HOLD` 归入 [RTL-08 的反压案例](#用-rtl-08-区分行为要求和实现选择)，不单独加载。
 
-| 分组 | 保留编号 |
-| --- | --- |
-| A 通用硬件设计哲学 | H-01 至 H-05 |
-| B 微架构设计 | RTL-01 至 RTL-04 |
-| C 数据与控制正确性 | RTL-05 至 RTL-08 |
-| D 时钟、复位与可靠性 | RTL-09 至 RTL-11 |
-| E 可实现性与复用 | RTL-12 至 RTL-14 |
-| F 可验证性 | RTL-15 至 RTL-16 |
-
-### 两组待确认的边界
-
-- **H-04 与 RTL-13**。建议由 H-04 提醒设计者识别长路径、高扇出和布线代价。只有在选择共享或复制硬件资源时，才用 RTL-13 比较满足同一周期契约的方案。复用同一份 RTL 源码仍可实例化多份电路。
-- **H-03 与 RTL-02**。建议把 H-03 的“数据流优先”改为“沿数据流推导控制”。RTL-02 描述接口在哪些周期接收和交付数据。H-03 追踪数据在模块内的去向，据此确定何时写入、保持或释放。规格留有余地时，可一起推敲流水级数和对外延迟。
-
-例如，假设两路输入在无反压时每个上升沿各接收一笔，都要在下一上升沿交付结果。RTL-02 确定每拍需处理两笔。H-03 追踪两笔数据和各自的有效位。按 RTL-13，若一个运算单元每拍只能处理一笔，两路就不能轮流使用这一个单元。H-04 则提醒设计者检查其余方案的组合路径和扇出。
+点击编号查看 `principle.toml`。正文、适用条件和例外只在条目中维护。候选的 `level` 是建议值。用 `./hardware-knowledge/knowledge.py status` 核对状态，日常设计与评审只查[已生效原则](README.md#查询已生效原则)。
 
 ## 通用硬件设计哲学
 
-这些草案面向跨模块、跨协议的设计取舍。右栏记录需要讨论的边界。
+A 组讨论跨模块、跨协议的设计取舍。
 
-| 编号 | 草案 | 待讨论的问题 |
+| 编号与正文 | 设计问题 | 维护资料 |
 | --- | --- | --- |
-| H-01 | **周期优先**。先定义采样边沿、行为生效的周期和停顿时的行为，再组织逻辑。 | 同一接口允许不同延迟时，哪些约束必须在架构阶段确定？ |
-| H-02 | **状态最小化**。避免独立维护可以从已有状态可靠推导的信息。 | 为切断长路径或降低扇出而复制寄存器时，如何保证副本一致？ |
-| H-03 | **数据流优先**。先说明数据在哪里接收、保存和消费，再确定控制条件。 | 纯控制模块能否改用事件和状态转移来描述？ |
-| H-04 | **物理实现意识**。权衡组合深度、扇出、寄存器边界和资源代价。 | 哪些是架构阶段的风险判断，哪些结论需要综合或时序报告？ |
-| H-05 | **显式表达时序**。让读者能从 RTL 追踪采样、保持和更新条件。 | 与 H-01 相比，是否能发现周期规格正确但实现难以核对的问题？ |
+| [H-01 周期优先](principles/H-01/principle.toml) | 在组织逻辑前需要确定哪些采样沿和生效周期？ | [依据](principles/H-01/rationale.md) |
+| [H-02 状态最小化](principles/H-02/principle.toml) | 哪些状态可推导，哪些副本有独立用途？ | [依据](principles/H-02/rationale.md) |
+| [H-03 由数据流推导控制](principles/H-03/principle.toml) | 每笔数据存在哪里，何时可以覆盖或释放？ | [依据](principles/H-03/rationale.md) |
+| [H-04 物理实现意识](principles/H-04/principle.toml) | 哪些路径和负载值得在物理实现时重点检查？ | [依据](principles/H-04/rationale.md) |
+| [H-05 显式表达时序](principles/H-05/principle.toml) | 能否从代码追踪数据与控制的周期关系？ | [依据](principles/H-05/rationale.md) |
 
 ## RTL 专项原则初稿
 
-保留最初讨论的编号，便于合并重复条目。每行描述一个要核对的设计决定。
+### B 微架构设计
 
-| 编号 | 主题 | 设计时要明确的内容 |
+| 编号与正文 | 设计问题 | 维护资料 |
 | --- | --- | --- |
-| RTL-01 | 先设计电路 | 寄存器、组合逻辑、数据流和控制流如何划分。 |
-| RTL-02 | 周期契约 | 采样边沿、生效周期、延迟、吞吐和停顿行为。 |
-| RTL-03 | 状态归属 | 谁更新每个状态，何时保持、更新或清除。 |
-| RTL-04 | 并行性与优先级 | 哪些事件能同时发生，同一周期发生冲突时谁优先。 |
-| RTL-05 | 位宽与符号 | 运算位宽、符号扩展、截断和溢出处理。 |
-| RTL-06 | 完整组合逻辑 | 各输入条件下的赋值，意外锁存器和组合环路的检查方式。 |
-| RTL-07 | 事务守恒 | 接收、保存、转发、完成和取消如何对应，怎样发现丢失或重复。 |
-| RTL-08 | 反压正确性 | 协议要求保持哪些数据和控制字段，何时允许状态推进。 |
-| RTL-09 | 复位属于架构设计 | 复位范围、释放方式、在途事务处理和复位后可观察的行为。 |
-| RTL-10 | 跨时钟域与复位域 | 单比特、多比特和脉冲的传递条件，异步 FIFO 和跨复位域的约束。 |
-| RTL-11 | X 传播 | 哪些信号允许未知值，哪些控制状态必须确定。 |
-| RTL-12 | 面向时序设计 | 组合深度、高扇出、优先级链、反压路径和流水边界。 |
-| RTL-13 | 硬件代价与复用 | 如何根据面积、功耗、时序和实现复杂度决定共享或复制逻辑。 |
-| RTL-14 | 参数化契约 | 合法范围、最小值、非二次幂和边界配置。 |
-| RTL-15 | 设计不变量 | 哪些互斥、容量、顺序和守恒关系可以直接检查。 |
-| RTL-16 | 安全性与活性 | 哪些错误始终不能发生，哪些环境假设能保证合法事务最终完成。 |
+| [RTL-01 先设计电路](principles/RTL-01/principle.toml) | 组合通路、寄存器和控制边界如何划分？ | [依据](principles/RTL-01/rationale.md) |
+| [RTL-02 周期契约](principles/RTL-02/principle.toml) | 对端在哪个周期观察到传输与完成？ | [依据](principles/RTL-02/rationale.md) · [复现](principles/RTL-02/cases/ring_bus/one-cycle/README.md) |
+| [RTL-03 状态归属](principles/RTL-03/principle.toml) | 谁负责更新、保持和清除状态？ | [依据](principles/RTL-03/rationale.md) |
+| [RTL-04 并行性与优先级](principles/RTL-04/principle.toml) | 哪些事件并发，哪些冲突需要裁决？ | [依据](principles/RTL-04/rationale.md) |
+
+### C 数据与控制正确性
+
+| 编号与正文 | 设计问题 | 维护资料 |
+| --- | --- | --- |
+| [RTL-05 位宽与符号](principles/RTL-05/principle.toml) | 中间结果是否保留所需的范围和符号？ | [依据](principles/RTL-05/rationale.md) · [复现](principles/RTL-05/cases/ring_bus/carry-width/README.md) |
+| [RTL-06 完整组合逻辑](principles/RTL-06/principle.toml) | 每条路径都赋值了吗？反馈是否经过状态元件？ | [依据](principles/RTL-06/rationale.md) |
+| [RTL-07 事务守恒](principles/RTL-07/principle.toml) | 每笔已接收事务最终去了哪里？ | [依据](principles/RTL-07/rationale.md) · [复现](principles/RTL-07/cases/ring_bus/pop-push/README.md) |
+| [RTL-08 反压正确性](principles/RTL-08/principle.toml) | 停顿时对端看到什么，哪些状态仍能推进？ | [依据](principles/RTL-08/rationale.md) · [复现](principles/RTL-08/cases/ring_bus/grant-switch/README.md) |
+
+### D 时钟、复位与可靠性
+
+| 编号与正文 | 设计问题 | 维护资料 |
+| --- | --- | --- |
+| [RTL-09 复位属于架构设计](principles/RTL-09/principle.toml) | 在途事务如何处置，何时恢复服务？ | [依据](principles/RTL-09/rationale.md) |
+| [RTL-10 跨时钟域与复位域](principles/RTL-10/principle.toml) | 如何传递一次事件或同一笔多位数据？ | [依据](principles/RTL-10/rationale.md) |
+| [RTL-11 X 传播](principles/RTL-11/principle.toml) | 未知值有机会影响有效行为吗？ | [依据](principles/RTL-11/rationale.md) |
+
+### E 可实现性与复用
+
+| 编号与正文 | 设计问题 | 维护资料 |
+| --- | --- | --- |
+| [RTL-12 面向时序设计](principles/RTL-12/principle.toml) | 关键路径经过哪些逻辑级和反压链？ | [依据](principles/RTL-12/rationale.md) |
+| [RTL-13 区分代码复用与硬件共享](principles/RTL-13/principle.toml) | 给定吞吐约束，能否共用同一份硬件？ | [依据](principles/RTL-13/rationale.md) |
+| [RTL-14 参数化契约](principles/RTL-14/principle.toml) | 最小配置和非二次幂边界如何处理？ | [依据](principles/RTL-14/rationale.md) |
+
+### F 可验证性
+
+| 编号与正文 | 设计问题 | 维护资料 |
+| --- | --- | --- |
+| [RTL-15 设计不变量](principles/RTL-15/principle.toml) | 哪些关系能写成可检查的属性？ | [依据](principles/RTL-15/rationale.md) |
+| [RTL-16 安全性与活性](principles/RTL-16/principle.toml) | 什么永远不能发生，什么必须在给定假设下完成？ | [依据](principles/RTL-16/rationale.md) |
+
+## 两组原则如何分工
+
+假设两路输入在无反压时每个上升沿各接收一笔，都要在下一上升沿交付结果。
+
+- **RTL-02 与 H-03**。接口约定限定了每拍两笔的吞吐和一拍延迟。在此约束内，跟踪两路数据和各自的有效位，再推导写入、保持和释放条件。
+- **H-04 与 RTL-13**。物理实现评审关注路径和扇出。讨论复用时，还要区分源码与硬件。两路可以实例化同一模块，但若一个运算单元每拍只能处理一笔，轮流使用它就无法满足吞吐约定。
 
 ## 如何判断一条原则值得保留
 
@@ -72,12 +83,10 @@
 
 ### 用 RTL-08 区分行为要求和实现选择
 
-在[反压候选条目 RTL-STALL-HOLD](principles/RTL-STALL-HOLD/principle.toml)的假设协议中，发送端须保持已呈现的传输。T0 上升沿采到 A 有效但接收方未就绪，T1 上升沿采到更高优先级的 B 也已请求，T2 上升沿完成握手。没有复位或取消时，T2 应接收 A。
-
-[最小复现](principles/RTL-STALL-HOLD/cases/ring_bus/grant-switch/README.md)说明每拍重选可能交付 B。若输出缓存已经保存 A，内部仲裁可以继续变化。可用这个情形检查“必须锁定仲裁结果”是否排除了正确实现。缓存方案是待测对照，现有用例只比较重选与锁定。[设计依据](principles/RTL-STALL-HOLD/rationale.md)记录了假设和边界。产品接口仍由项目规格决定。
+[最小复现](principles/RTL-08/cases/ring_bus/grant-switch/README.md)假设发送端须保持已呈现的传输。重选可能替换等待中的 A。若输出缓存已保存 A，内部仲裁仍可变化。该用例只测了重选与锁定，未测试缓存方案。详见 [RTL-08 依据](principles/RTL-08/rationale.md)。
 
 ## 依据与后续维护
 
-- RTL 初稿来自项目讨论，参考了 [RTL-Design](https://github.com/sujianleo/RTL-Design/blob/main/SKILL.md)、[Synthesizable RTL Style](https://github.com/zhangyi-zen/synthesizable-rtl-style/blob/main/skills/synthesizable-rtl-style/SKILL.md) 和 [lowRISC 编码指南](https://github.com/lowRISC/style-guides/blob/master/VerilogCodingStyle.md)。具体条目仍需逐条核对原始出处和适用边界。
+- 讨论稿可用 `git show 72af753:hardware-knowledge/design-principles.md` 回查。各条目的 `source` 标出讨论稿行号与工单。`rationale.md` 保留判断依据、正反例和相关参考资料。
 - pstack 的 [PR #114](https://github.com/cursor/plugins/pull/114) 记录了合并重复原则的理由，[PR #147](https://github.com/cursor/plugins/pull/147) 对比了在编码和评审时提供原则的效果，[PR #633](https://github.com/cursor/plugins/pull/633) 比较了原文、改写和无原则三种条件。试点评估方法见[本地 Eval](../.agents/skills/poteto-mode/playbooks/eval.md)。
-- 某条进入[候选维护流程](README.md#新建候选或补充案例)后，在这里保留编号和条目链接。后续正文、工程证据和审批记录随条目维护。用 `./hardware-knowledge/knowledge.py status` 查看当前状态。
+- 补充证据或调整条文时，使用[维护指南](README.md#新建候选或补充案例)。同一判断优先补充原条目的案例，避免重复维护。

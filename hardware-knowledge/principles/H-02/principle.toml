@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "状态最小化"
+topics = ["通用硬件设计哲学", "状态", "寄存器", "冗余", "一致性"]
+level = "SHOULD"
+applies = "同一事实有多个可独立更新的表示。"
+rule = "避免独立维护可从已有状态可靠推导的信息。保留副本时，明确更新关系和一致性条件。"
+exceptions = "为时序、容错或跨域需要保留独立副本时，明确副本允许的差异与生效周期。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:32。"
+evidence = []

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "functional"
+title = "位宽与符号"
+topics = ["数据与控制正确性", "位宽", "符号", "截断", "进位", "溢出", "算术", "比较"]
+level = "MUST"
+applies = "运算、比较、移位或连接的操作数存在宽度或符号转换。"
+rule = "明确操作数和中间结果的位宽与符号，按数值范围选择扩展方式。显式处理截断、进位和溢出。"
+exceptions = "规格允许回绕、饱和或定点舍入时，按规定的边界和舍入方式核对。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:47。"
+evidence = ["ring_bus/carry-width"]

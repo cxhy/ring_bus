@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "复位属于架构设计"
+topics = ["时钟、复位与可靠性", "复位", "reset", "清空", "在途事务", "复位释放"]
+level = "SHOULD"
+applies = "规划状态初始化、局部复位或恢复服务的过程。"
+rule = "明确复位覆盖范围、各域的释放条件、在途事务处置及复位后首个可观察行为。"
+exceptions = "某个数据寄存器无需复位时，说明它在首次有效写入前为何不可被消费。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:51。"
+evidence = []

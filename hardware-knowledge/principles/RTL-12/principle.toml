@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "面向时序设计"
+topics = ["可实现性与复用", "时序", "关键路径", "组合深度", "扇出", "反压", "流水", "STA"]
+level = "SHOULD"
+applies = "评审较深的组合路径、高扇出控制或跨级反压链。"
+rule = "从起点到终点追踪组合深度、选择链和负载分布。调整流水边界时同时复核延迟、吞吐和停顿行为。"
+exceptions = "没有匹配约束的时序报告时，路径分析只用于提出风险和候选方案。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:54。"
+evidence = []

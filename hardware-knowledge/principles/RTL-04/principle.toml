@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "并行性与优先级"
+topics = ["微架构设计", "并行", "仲裁", "优先级", "冲突", "同拍"]
+level = "SHOULD"
+applies = "多个事件可能在同一周期成立。"
+rule = "区分可并行处理的事件与争用同一资源的事件。仅对需要裁决的冲突规定优先级及落选事件的去向。"
+exceptions = "若规格保证互斥，可直接利用该条件，并核对互斥假设。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:46。"
+evidence = []

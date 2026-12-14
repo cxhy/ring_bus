@@ -2,9 +2,9 @@
 
 本项目在 `hardware-knowledge/` 保存原则、案例、审核依据和发布清单。两个技能和工具都在项目内，无需另装。以下命令从项目根目录运行。脚本用 uv 启动 Python 3.12，只依赖标准库。
 
-继续讨论原则时，打开[硬件设计原则讨论稿](design-principles.md)。其中保留了通用设计哲学、RTL 专项草案、评估问题和资料出处。日常设计与评审只使用下方命令查到的生效条目。
+查看第一版条目时，打开[硬件设计原则索引](design-principles.md)。按编号查看正文、依据和复现案例。候选条目的等级供工程师审核，日常设计与评审只使用下方命令查到的生效条目。
 
-试点期间由 `ring_bus` 自己的 Git 仓库保存版本。在项目根目录运行 `git log --oneline -- hardware-knowledge/` 查看变更。用 `git log -p -- hardware-knowledge/principles/RTL-STALL-HOLD/` 追溯单条原则及其案例。提交只记录版本，生效仍需[工程师审核与发布](#复现与审核)。
+试点期间由 `ring_bus` 自己的 Git 仓库保存版本。在项目根目录运行 `git log --oneline -- hardware-knowledge/` 查看变更。用 `git log -p -- hardware-knowledge/principles/RTL-08/` 追溯单条原则及其案例。提交只记录版本，生效仍需[工程师审核与发布](#复现与审核)。
 
 ## 查询已生效原则
 
@@ -48,7 +48,7 @@ kb=./hardware-knowledge/knowledge.py
 | `practice` | 工程维护经验需提供原始依据、正反例和判断理由。功能或 PPA 结论仍须复现。 |
 
 1. 先审阅案例脚本、依赖和工具授权。`verify` 会清除旧验证摘要，在临时副本中执行所选案例的 `bash run.sh`。临时目录不隔离脚本权限。日常查询、构建与检查不会执行案例。
-2. 例如，阅读 [RTL-STALL-HOLD 的依据](principles/RTL-STALL-HOLD/rationale.md)和[复现说明](principles/RTL-STALL-HOLD/cases/ring_bus/grant-switch/README.md)，再用 Verilator 5.052 运行 `"$kb" verify RTL-STALL-HOLD`。该候选用假设接口演示错误重选，不能据此判定产品存在缺陷。
+2. 例如，阅读 [RTL-08 的依据](principles/RTL-08/rationale.md)和[反压案例复现说明](principles/RTL-08/cases/ring_bus/grant-switch/README.md)，再用 Verilator 5.052 运行 `"$kb" verify RTL-08`。该案例用假设接口演示错误重选，不能据此判定产品存在缺陷。
 3. 验证成功后，`verified.sha256` 绑定该 ID 的正文、依据和所选案例。工程师核实来源、判据、结论、等级及例外。工具只能检查格式、退出码与版本一致性。
 4. 工程师明确批准该版本后，在条目目录写 `approval.toml`。`reviewer` 填实际批准人，`record` 填原始决定位置，`revision` 填本次审核的 64 位十六进制摘要。三项均为 TOML 字符串。可选填 `review_on = "2027-06-01"` 指定复核日。验证通过不能代替人工批准。
 5. 检查发布范围后运行 `"$kb" build` 和 `"$kb" check`。旧批准不能发布已改动的版本。构建失败保留上一次清单。将条目、摘要、批准记录和生成的 `generated/principles.json` 一起纳入项目版本管理。

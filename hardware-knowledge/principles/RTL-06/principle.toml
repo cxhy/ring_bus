@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "完整组合逻辑"
+topics = ["数据与控制正确性", "组合逻辑", "赋值", "latch", "锁存器", "组合环路", "lint"]
+level = "SHOULD"
+applies = "编写组合输出、译码或下一状态逻辑。"
+rule = "检查所有合法输入路径的赋值覆盖，核对组合依赖能否形成反馈环。用 lint 或综合报告定位意外锁存器和组合环路。"
+exceptions = "有意采用的锁存器或专用反馈单元按其时序模型独立评审。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:48。"
+evidence = []

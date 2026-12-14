@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "先设计电路"
+topics = ["微架构设计", "架构", "模块划分", "电路", "数据通路"]
+level = "SHOULD"
+applies = "新建模块或重构数据通路。"
+rule = "编码前明确寄存器边界、组合逻辑、数据流和控制流，说明各部分怎样连接。"
+exceptions = "简单组合映射可直接用表达式说明，无需额外图表。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:43。"
+evidence = []

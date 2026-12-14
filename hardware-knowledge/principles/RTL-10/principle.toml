@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "跨时钟域与复位域"
+topics = ["时钟、复位与可靠性", "CDC", "RDC", "跨时钟域", "跨复位域", "异步FIFO", "同步器", "脉冲"]
+level = "SHOULD"
+applies = "发送与接收逻辑的采样时钟、复位断言或释放条件不同。"
+rule = "标明源域、目的域和传输语义。区分电平、脉冲、多位数据和连续数据流，核对跨域传递方式及任一端复位时的行为。"
+exceptions = "时钟有确定关系时按实际时序约束检查。共用时钟仍需核对独立复位的影响。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:52。"
+evidence = []

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "由数据流推导控制"
+topics = ["通用硬件设计哲学", "数据流", "控制", "生命周期", "缓冲"]
+level = "SHOULD"
+applies = "模块接收、暂存、选择、转发或消费数据。"
+rule = "明确数据的来源、去向、存储位置和生命周期，据此推导控制逻辑及状态更新条件。"
+exceptions = "纯控制模块可沿事件和状态转移分析。接口周期已有约定时遵循 RTL-02。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:33，第 20 至 23 行的分工已在入库时确认。"
+evidence = []

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "显式表达时序"
+topics = ["通用硬件设计哲学", "时序", "命名", "有效位", "流水", "RTL评审"]
+level = "SHOULD"
+applies = "实现或评审包含多个周期、停顿或条件更新的逻辑。"
+rule = "让读者能从 RTL 追踪数据的采样、保持和更新条件，以及控制信息与数据的周期对应关系。"
+exceptions = "允许不同的代码组织和命名方式，只要能还原周期关系。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:35。"
+evidence = []

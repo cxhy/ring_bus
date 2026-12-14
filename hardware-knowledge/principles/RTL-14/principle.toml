@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "参数化契约"
+topics = ["可实现性与复用", "参数化", "参数", "边界", "位宽", "深度", "非二次幂", "FIFO"]
+level = "SHOULD"
+applies = "模块使用参数控制位宽、深度、端口数或实例数量。"
+rule = "列出合法范围和参数间的约束，检查最小值、最大边界及合法的非二次幂配置。让非法配置能被识别。"
+exceptions = "只支持固定集合或二次幂时明确限制，检查不支持的取值会被拒绝。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:56。"
+evidence = []

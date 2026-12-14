@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "物理实现意识"
+topics = ["通用硬件设计哲学", "物理实现", "扇出", "布线", "组合深度", "面积", "功耗", "PPA"]
+level = "SHOULD"
+applies = "比较微架构方案、划分模块或调整寄存器边界。"
+rule = "设计 RTL 时，应考虑最终电路的物理实现代价，包括组合深度、扇出、布线、面积和功耗。"
+exceptions = "缺少实现报告时只指出风险。涉及资源共享时再按 RTL-13 比较方案。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:34，第 20 至 23 行的分工已在入库时确认。"
+evidence = []

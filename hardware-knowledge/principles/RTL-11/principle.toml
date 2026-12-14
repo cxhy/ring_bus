@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "X 传播"
+topics = ["时钟、复位与可靠性", "X", "未知值", "四态", "复位", "控制", "valid"]
+level = "SHOULD"
+applies = "复位释放、无效数据和未初始化状态可能影响控制或有效输出。"
+rule = "区分允许未知的无效字段和必须确定的状态，检查未知值能否影响握手、地址选择或有效数据。"
+exceptions = "协议明确无效且不会被消费的字段可不约束取值。二态仿真无法单独确认四态传播行为。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:53。"
+evidence = []

@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "practice"
+title = "区分代码复用与硬件共享"
+topics = ["可实现性与复用", "代码复用", "硬件共享", "资源共享", "逻辑复制", "实例化", "面积", "功耗", "时序", "吞吐"]
+level = "SHOULD"
+applies = "多个使用方需要相同的运算、译码或存储资源。"
+rule = "代码复用与硬件资源共享是两个独立的设计决策。根据并发需求、吞吐约束和物理实现代价，选择共享或复制硬件资源。"
+exceptions = "接口已指定资源数量或隔离要求时遵循该约束。具体电路与代价以实现结果为准。"
+source = "ring_bus-efi、ring_bus-59m，72af753:hardware-knowledge/design-principles.md:55，第 20 至 23 行的分工已在入库时确认。"
+evidence = []
