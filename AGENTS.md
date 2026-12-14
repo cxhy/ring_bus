@@ -44,7 +44,7 @@
 
 ## ring_bus 的入口
 
-- 用 [maintain-hardware-knowledge](.agents/skills/maintain-hardware-knowledge/SKILL.md) 维护[本地经验库](hardware-knowledge/README.md)。讨论原则本身时，从[硬件设计原则讨论稿](hardware-knowledge/design-principles.md)接续。讨论稿、原始依据和案例只供维护使用，原则逐条经工程师确认后发布。项目协议仍由规格确定。
+- 用 [maintain-hardware-knowledge](.agents/skills/maintain-hardware-knowledge/SKILL.md) 维护[本地经验库](hardware-knowledge/README.md)。讨论原则本身时，从[硬件设计原则索引](hardware-knowledge/design-principles.md)接续。候选、原始依据和案例只供维护使用，原则逐条经工程师确认后发布。项目协议仍由规格确定。
 - 历史 RTL 和测试报告见[参考资料](ref/README.md)。项目术语记入 `docs/GLOSSARY.md`，架构决策记入 `docs/adr/`。
 - DV 依据规格、术语和公开接口规划验证、搭建环境。发现 RTL 缺陷时，在设计轨的工单中记录用例、seed 和波形时间点。
 - 从本目录或其子目录直接运行 `codex`。本机已将 `.ring-bus-root` 识别为项目边界。试点期间保留用户配置原状。
