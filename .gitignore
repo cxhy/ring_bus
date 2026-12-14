@@ -1,0 +1,10 @@
+# pstack 安装器重建技能链接。本地技能目录及其内容继续由 Git 跟踪。
+/.agents/skills/*
+!/.agents/skills/*/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
