@@ -331,9 +331,12 @@ def review_status(folder, published):
         item = approved(folder)
         if item != published:
             return "待发布" if not published else "待复核，发布版本与当前材料不同"
-        due = tomllib.loads(review.read_text()).get("review_on")
+        decision = tomllib.loads(review.read_text())
+        due = decision.get("review_on")
         if due is not None and date.fromisoformat(str(due)) <= date.today():
             return f"待复核，复核日期 {due}"
+        if decision.get("scope") == "ring_bus-trial":
+            return "本地试用"
         return "正式生效"
     except (OSError, ValueError) as exc:
         return f"待复核，{exc}"

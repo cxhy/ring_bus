@@ -4,7 +4,13 @@
 
 2026-12-14 · `ring_bus-efi` 确定范围，`ring_bus-59m` 按确认的分工录入 A 至 F 共 21 条。原 G 组的 `RTL-STALL-HOLD` 归入 [RTL-08 的反压案例](#用-rtl-08-区分行为要求和实现选择)，不单独加载。
 
-点击编号查看 `principle.toml`。正文、适用条件和例外只在条目中维护。候选的 `level` 是建议值。用 `./hardware-knowledge/knowledge.py status` 核对状态，日常设计与评审只查[已生效原则](README.md#查询已生效原则)。
+点击编号查看 `principle.toml`。正文、适用条件和例外只在条目中维护。用 `./hardware-knowledge/knowledge.py status` 核对状态，日常设计与评审只查[已生效原则](README.md#查询已生效原则)。
+
+## 第一版本地试用
+
+2026-12-14，项目用户在第一版入库后决定“先接入进来吧”，并说明“后面我们找时间再去评估”。原始决定见工单 `ring_bus-3rf`。试用仅限 `ring_bus`，范围为提交 `241a5a1` 的 H-01 至 H-05、RTL-01 至 RTL-16。沿用该版等级，RTL-02、RTL-05、RTL-07、RTL-08 为 MUST，其余 17 条为 SHOULD。
+
+各条目的 `approval.toml` 记录本次授权范围和版本摘要。新增或改版需另行确认。实际设计效果留待[后续评估](#如何判断一条原则值得保留)。
 
 ## 通用硬件设计哲学
 
@@ -18,7 +24,7 @@ A 组讨论跨模块、跨协议的设计取舍。
 | [H-04 物理实现意识](principles/H-04/principle.toml) | 哪些路径和负载值得在物理实现时重点检查？ | [依据](principles/H-04/rationale.md) |
 | [H-05 显式表达时序](principles/H-05/principle.toml) | 能否从代码追踪数据与控制的周期关系？ | [依据](principles/H-05/rationale.md) |
 
-## RTL 专项原则初稿
+## RTL 专项原则
 
 ### B 微架构设计
 

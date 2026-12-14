@@ -18,7 +18,16 @@ codex
 
 ## RTL 评审
 
-按[本地 RTL Playbook](../.agents/playbooks/rtl.md) 把硬件设计质量列为独立评判维度。功能开发、修复和重构通过上游步骤引用接入。直接调用架构或评审技能时，由项目约定引导执行同一流程。流程约束由执行者落实，校验脚本只检查引用关系。
+启动 Hook 只提示分流。`$pstack:poteto-mode` 处理可综合 RTL 的功能开发、修复和重构时，按[项目 RTL Playbook](../.agents/playbooks/rtl.md) 在上游流程的指定步骤调用 [hardware-principles](../.agents/skills/hardware-principles/SKILL.md)。直接调用 Architect、Arena 或 Interrogate 时由 [AGENTS.md](../AGENTS.md) 引导执行同一流程。
+
+1. 选方案前，主会话查询通用原则和相关专项。下方命令以仲裁和反压为例。第一版会命中 H-01 至 H-05 和 RTL-04、08、12、16。若任务还约定了接口延迟，补查“周期契约”。
+2. 按适用条件和例外筛选。将同一组精炼要求和可观察的验收点交给实现者与独立评审者。
+3. 交付前复查生效版本。单列“硬件设计质量”，适用的 MUST 违反或证据不足时，该维度不能通过。执行者负责判断，流程校验脚本只检查引用关系。
+
+```bash
+./hardware-knowledge/knowledge.py read 通用硬件设计哲学 仲裁 反压
+./hardware-knowledge/knowledge.py read RTL-02
+```
 
 日常查阅只用项目内的 `./hardware-knowledge/knowledge.py list` 和 `read`。维护与复现遵循[本地经验库说明](../hardware-knowledge/README.md)。两个硬件技能是独立目录，母板批量链接工具会报告同名冲突并保留它们。对其他项目维护共享链接时，按项目名选择，跳过 `ring_bus`。本地修订不自动回写母板。
 

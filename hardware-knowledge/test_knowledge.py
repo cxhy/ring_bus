@@ -109,6 +109,21 @@ evidence = []
         self.assertIn("待复核", self.cli("status"))
         self.assertIn("RTL-TEST", self.cli("list"))
 
+    def test_local_trial_uses_the_same_version_and_exit_checks(self):
+        self.publish()
+        approval = self.rule / "approval.toml"
+        approval.write_text(approval.read_text() + 'scope = "ring_bus-trial"\n')
+        self.cli("build")
+        self.assertIn("RTL-TEST 本地试用", self.cli("status"))
+        self.assertIn("等待期间保持数据", self.cli("read", "RTL-TEST"))
+        self.assertNotIn("ring_bus-trial", self.book.read_text())
+        (self.rule / "rationale.md").write_text("changed")
+        self.cli("verify", "RTL-TEST")
+        self.cli("build", fails=True)
+        self.assertIn("待复核", self.cli("status"))
+        self.cli("retire", "RTL-TEST", *self.decision)
+        self.assertEqual("", self.cli("read", "RTL-TEST"))
+
     def test_challenge_requires_fresh_conclusive_result_for_published_revision(self):
         self.publish()
         folder = self.challenge_case()

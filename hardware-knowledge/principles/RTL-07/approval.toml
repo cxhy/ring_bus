@@ -1,0 +1,4 @@
+scope = "ring_bus-trial"
+reviewer = "本次会话的项目用户（仅授权本地试用）"
+record = "ring_bus-3rf，2026-12-14 用户接入指令，范围见 hardware-knowledge/design-principles.md#第一版本地试用，基线 241a5a1"
+revision = "2ade3a097f9b6ac34f45bcdb270e485732410ea52fe4e423d1a54a5292fcdac9"
