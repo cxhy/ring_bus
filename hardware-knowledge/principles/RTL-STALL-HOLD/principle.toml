@@ -1,0 +1,10 @@
+project = "ring_bus"
+kind = "functional"
+title = "反压期间保持已选传输"
+topics = ["握手", "仲裁", "反压", "ready/valid", "stall"]
+level = "MUST"
+applies = "接口约定在上升沿以 valid && ready 接收，发送端须保持待接收的传输。"
+rule = "若上升沿采到 valid && !ready，直至接收沿都应保持 valid、数据和关联控制字段。新请求不能抢占已经呈现的传输。"
+exceptions = "按接口协议处理复位和显式取消。允许连续采样变化数据的接口不适用。"
+source = "ring_bus-703，2026-12-14 经验库讨论中的假设场景。原始激励与判据见 cases/ring_bus/grant-switch/tb.sv。"
+evidence = ["ring_bus/grant-switch"]

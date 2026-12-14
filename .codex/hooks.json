@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "while [ ! -f .ring-bus-root ]; do [ \"$PWD\" != / ] || exit 1; cd .. || exit 1; done; export CLAUDE_PLUGIN_ROOT=\"$PWD/vendor/pstack\" CODEX_HOME=\"$PWD/.codex\"; exec sh \"$CLAUDE_PLUGIN_ROOT/hooks/session-start.sh\" codex",
+            "statusMessage": "加载 ring_bus 本地 pstack 流程"
+          }
+        ]
+      }
+    ]
+  }
+}
