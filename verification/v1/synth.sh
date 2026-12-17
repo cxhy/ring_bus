@@ -24,4 +24,4 @@ uv --version
     echo endmodule >> mapped.sv
     cat node_{0,1,2}.v >> mapped.sv
 )
-bash verification/v1/run.sh "$build/mapped.sv"
+bash "${SCOREBOARD:-verification/v1/run.sh}" "$build/mapped.sv"

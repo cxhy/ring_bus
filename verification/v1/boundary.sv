@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module boundary #(parameter int N=2);
+module boundary #(parameter int N=2, TIMEOUT=20*N+20);
     logic clk=0, rst_n=0;
     logic [48:0] link [N];
     logic [N-1:0] grant, valid, wrote, fault;
@@ -62,7 +62,7 @@ module boundary #(parameter int N=2);
         $finish;
     end
     initial begin
-        repeat (20*N+20) @(posedge clk);
+        repeat (TIMEOUT) @(posedge clk);
         $fatal(1,"ring timeout");
     end
 endmodule

@@ -1,0 +1,372 @@
+`timescale 1ns/1ps
+module node_biu #(
+    parameter int NODES = 3,
+    parameter int ID = 0
+) (
+    input logic clk, rst_n,
+    input logic [48:0] ring_in,
+    output logic [48:0] ring_out,
+    input logic cmd_valid,
+    output logic cmd_ready,
+    input logic [2:0] cmd_op,
+    input logic [5:0] cmd_dst,
+    input logic [24:0] cmd_addr,
+    input logic [2:0] cmd_len,
+    input logic [255:0] cmd_wdata,
+    output logic rsp_valid,
+    input logic rsp_ready,
+    output logic [1:0] rsp_status,
+    output logic [255:0] rsp_rdata,
+    output logic bmi_rd_node, bmi_wr_node,
+    output logic [11:0] bmi_addr_node,
+    output logic [31:0] bmi_wr_data_node,
+    input logic [31:0] bmi_rd_data_node,
+    input logic vld_reg_addr, vld_reg_wr_addr,
+    output logic bmi_rd, bmi_wr,
+    output logic [11:0] mem_addr,
+    output logic [12:0] mem_sel,
+    output logic [31:0] mem_wr_data,
+    input logic [31:0] mem_rd_data,
+    input logic vld_mem_addr, vld_mem_wr_addr,
+    input logic dev_ack,
+    input logic [1:0] dev_rsp,
+    output logic [38:0] time_ticks,
+    output logic link_fault
+);
+    if (NODES < 2 || NODES > 63 || ID < 0 || ID >= NODES) begin : g_bad_config
+        initial $fatal(1, "Require 2 <= NODES <= 63 and 0 <= ID < NODES");
+    end
+
+    localparam logic [5:0] SELF = 6'(ID), LIMIT = 6'(NODES), ALL = 6'd63;
+    localparam logic [2:0] IDLE = 0, TOKEN = 1, REQ = 2, RSP = 3, DATA = 4, SYNC = 5;
+    localparam logic [2:0] READ = 0, WRITE = 1, BCAST = 2, SET_TIME = 3;
+    localparam logic [1:0] OK = 0, FORMAT = 1, ADDRESS = 2, DEVICE = 3;
+    localparam logic [48:0] PERMIT = {1'b1, TOKEN, 45'b0};
+
+    typedef struct packed {
+        logic [2:0]  kind;
+        logic [5:0]  src, dst;
+        logic [2:0]  op, len;
+        logic [24:0] addr;
+        logic [1:0]  status;
+    } header_t;
+
+    function automatic logic [48:0] encode(input logic [47:0] bits);
+        return {^bits, bits};
+    endfunction
+
+    function automatic logic bad_range(input logic [24:0] addr, input logic [2:0] len,
+                                       input logic [2:0] op);
+        logic [11:0] remaining;
+        remaining = ~addr[11:0];
+        return ({9'd0, len} > remaining) || (addr[24:12] == 0 && len != 0)
+                            || (op == BCAST && addr[24:12] != 0);
+    endfunction
+
+    function automatic logic has_data(input logic [2:0] kind, op, input logic [1:0] status);
+        return (kind == REQ && op != READ) ||
+               (kind == RSP && op == READ && status == OK);
+    endfunction
+
+    typedef struct packed {
+        logic [5:0]  peer;
+        logic        wr;
+        logic [2:0]  len;
+        logic [24:0] addr;
+    } request_t;
+
+    function automatic logic [5:0] successor(input logic [5:0] node);
+        return node == LIMIT - 6'd1 ? 6'd0 : node + 6'd1;
+    endfunction
+
+    typedef enum logic [2:0] {AVAILABLE, WAIT_RSP, NEXT_LEG, WAIT_SYNC, COMPLETE} source_t;
+    typedef enum logic [1:0] {HEADER, TRANSIT, WRITE_IN, READ_IN} rx_t;
+    typedef enum logic [1:0] {RELAY, WRITE_OUT, READ_OUT, RELEASE_TOKEN} tx_t;
+    typedef enum logic [1:0] {CHECK, ACCESS, REPLY} executor_t;
+    source_t source;
+    rx_t rx;
+    tx_t tx;
+    executor_t executor;
+
+    // Each remote source can occupy at most one slot, including the head
+    // under execution. The tail becomes visible only on a complete request.
+    localparam int DEPTH = NODES-1;
+    localparam int PTR_W = DEPTH <= 1 ? 1 : $clog2(DEPTH);
+    localparam int NODE_W = $clog2(NODES);
+    typedef logic [PTR_W-1:0] ptr_t;
+    function automatic ptr_t advance(input ptr_t p);
+        return p == ptr_t'(DEPTH-1) ? '0 : p + 1'b1;
+    endfunction
+
+    ptr_t head, tail;
+    request_t requests [DEPTH];
+    logic [31:0] payload [DEPTH][8];
+    logic [NODES-1:0] queued;
+    request_t front, outstanding, launch, received;
+    logic [7:0][31:0] write_words, read_words;
+    logic [2:0] rx_index, rx_len, tx_index, exec_index;
+    logic [1:0] cmd_error, reply_status;
+    logic broadcast, prefer_reply;
+    logic bad_frame, running, token_here, accept, send_leg, send_reply;
+    logic is_request, is_response, with_data, enqueue, dequeue, reply_data;
+    header_t incoming;
+
+    assign incoming = ring_in[47:0];
+    assign received = {incoming.src, incoming.op == WRITE, incoming.len, incoming.addr};
+    assign with_data = has_data(incoming.kind, incoming.op, incoming.status);
+    assign is_request = rx == HEADER && incoming.kind == REQ && incoming.dst == SELF;
+    assign is_response = rx == HEADER && incoming.kind == RSP && incoming.dst == SELF;
+    assign front = (|queued) ? requests[head] : '0;
+
+    always_comb begin
+        cmd_error = OK;
+        if (cmd_op > SET_TIME ||
+            (cmd_op <= WRITE && (cmd_dst >= LIMIT || cmd_dst == SELF)) ||
+            (cmd_op >= BCAST && cmd_dst != ALL) ||
+            (cmd_op == SET_TIME && cmd_len != 0))
+            cmd_error = FORMAT;
+        else if (cmd_op != SET_TIME && bad_range(cmd_addr, cmd_len, cmd_op))
+            cmd_error = ADDRESS;
+    end
+
+    logic bad_header, duplicate_request, unexpected_reply;
+    assign bad_header = |{incoming.src >= LIMIT, incoming.src == SELF,
+                          incoming.dst >= LIMIT, incoming.dst == incoming.src,
+                          incoming.op > WRITE, bad_range(incoming.addr, incoming.len, incoming.op),
+                          incoming.kind == REQ && incoming.status != OK,
+                          incoming.status == FORMAT,
+                          incoming.status == DEVICE && incoming.addr[24:12] == 0};
+    assign duplicate_request = is_request && incoming.src < LIMIT && queued[NODE_W'(incoming.src)];
+    assign unexpected_reply = is_response && (source != WAIT_RSP || received != outstanding);
+
+    // Transit packets and locally consumed packets share one framing check.
+    // Once we take TOKEN, no trailing traffic can reach us during injection.
+    always_comb begin
+        if (tx != RELAY) bad_frame = ring_in != 0;
+        else if (source == WAIT_SYNC)
+            bad_frame = ring_in != 0 && (incoming.kind != SYNC || incoming.src != SELF);
+        else if (rx != HEADER)
+            bad_frame = ring_in[47:32] != {DATA, rx_index, 10'b0};
+        else case (incoming.kind)
+            IDLE, TOKEN: bad_frame = ring_in[44:0] != 0;
+            SYNC: bad_frame = incoming.src >= LIMIT || incoming.src == SELF;
+            REQ, RSP: bad_frame = bad_header || duplicate_request || unexpected_reply;
+            default: bad_frame = 1'b1;
+        endcase
+        bad_frame |= ^ring_in;
+    end
+
+    assign running = rst_n && !link_fault && !bad_frame;
+    always_ff @(posedge clk) begin
+        if (!rst_n) link_fault <= 1'b0;
+        else if (bad_frame) link_fault <= 1'b1;
+    end
+
+    // A stalled client blocks only its own command slot. A pending reply
+    // competes with either a new command or the next broadcast leg.
+    assign token_here = rst_n && !link_fault && tx == RELAY && rx == HEADER &&
+                        source != WAIT_SYNC && ring_in == PERMIT;
+    assign cmd_ready = token_here && source == AVAILABLE && !(prefer_reply && executor == REPLY);
+    assign accept = cmd_ready && cmd_valid;
+    assign send_leg = token_here && source == NEXT_LEG && !(prefer_reply && executor == REPLY);
+    assign send_reply = token_here && executor == REPLY && !accept && !send_leg;
+    assign launch = source == NEXT_LEG ? outstanding :
+                    {cmd_op == BCAST ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
+    assign rsp_valid = source == COMPLETE;
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            source <= AVAILABLE;
+            rsp_rdata <= '0;
+            rsp_status <= OK;
+            broadcast <= 1'b0;
+            outstanding <= '0;
+        end else if (rsp_valid && rsp_ready) begin
+            source <= AVAILABLE;
+        end else if (running) case (source)
+            AVAILABLE: if (accept) begin
+                rsp_rdata <= '0;
+                rsp_status <= cmd_error;
+                broadcast <= cmd_op == BCAST;
+                if (cmd_error != OK) source <= COMPLETE;
+                else if (cmd_op == SET_TIME) source <= WAIT_SYNC;
+                else begin
+                    outstanding <= launch;
+                    if (launch.wr) write_words <= cmd_wdata;
+                    source <= WAIT_RSP;
+                end
+            end
+            WAIT_SYNC: if (incoming.kind == SYNC) source <= COMPLETE;
+            WAIT_RSP: if (is_response) begin
+                if (incoming.status != OK) rsp_status <= incoming.status;
+                if (broadcast && successor(outstanding.peer) != SELF) begin
+                    outstanding.peer <= successor(outstanding.peer);
+                    source <= NEXT_LEG;
+                end else if (!with_data) source <= COMPLETE;
+            end else if (rx == READ_IN) begin
+                rsp_rdata[{rx_index, 5'b0} +: 32] <= ring_in[31:0];
+                if (rx_index == rx_len) source <= COMPLETE;
+            end
+            NEXT_LEG: if (send_leg) source <= WAIT_RSP;
+            COMPLETE: source <= COMPLETE;
+            default: source <= AVAILABLE;
+        endcase
+    end
+
+    assign enqueue = (is_request && !with_data) || (rx == WRITE_IN && rx_index == rx_len);
+    assign reply_data = !front.wr && reply_status == OK;
+    assign dequeue = (send_reply && !reply_data) || (tx == READ_OUT && tx_index == front.len);
+
+    // Enqueue needs an inbound request. Dequeue needs TOKEN or an outbound
+    // DATA cycle with idle input, so the two events are mutually exclusive.
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            rx <= HEADER;
+            rx_index <= '0;
+            rx_len <= '0;
+            head <= '0;
+            tail <= '0;
+            queued <= '0;
+        end else if (running) begin
+            if (rx == HEADER) begin
+                if (is_request) requests[tail] <= received;
+                if (with_data) begin
+                    rx_len <= incoming.len;
+                    rx_index <= '0;
+                    if (is_request) rx <= WRITE_IN;
+                    else if (is_response) rx <= READ_IN;
+                    else rx <= TRANSIT;
+                end
+            end else begin
+                if (rx == WRITE_IN) payload[tail][rx_index] <= ring_in[31:0];
+                if (rx_index == rx_len) rx <= HEADER;
+                else rx_index <= rx_index + 3'd1;
+            end
+            if (enqueue) begin
+                queued[NODE_W'(is_request ? incoming.src : requests[tail].peer)] <= 1'b1;
+                tail <= advance(tail);
+            end else if (dequeue) begin
+                queued[NODE_W'(front.peer)] <= 1'b0;
+                head <= advance(head);
+            end
+        end
+    end
+
+    logic is_reg, permitted, issue;
+    assign mem_sel = front.addr[24:12];
+    assign is_reg = mem_sel == 0;
+    assign mem_addr = front.addr[11:0] + {9'b0, exec_index};
+    assign bmi_addr_node = mem_addr;
+    assign mem_wr_data = front.wr ? payload[head][exec_index] : '0;
+    assign bmi_wr_data_node = mem_wr_data;
+    assign permitted = is_reg ? (front.wr ? vld_reg_wr_addr : vld_reg_addr)
+                              : (front.wr ? vld_mem_wr_addr : vld_mem_addr);
+    assign issue = running && executor == ACCESS;
+    assign bmi_rd_node = issue && is_reg && !front.wr;
+    assign bmi_wr_node = issue && is_reg && front.wr;
+    assign bmi_rd = issue && !is_reg && !front.wr;
+    assign bmi_wr = issue && !is_reg && front.wr;
+
+    // The head remains allocated through the final response flit.
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            executor <= CHECK;
+            exec_index <= '0;
+            reply_status <= OK;
+        end else if (running) case (executor)
+            CHECK: if (|queued) begin
+                if (!permitted) begin
+                    reply_status <= ADDRESS;
+                    executor <= REPLY;
+                end else if (exec_index == front.len) begin
+                    exec_index <= '0;
+                    executor <= ACCESS;
+                end else exec_index <= exec_index + 3'd1;
+            end
+            ACCESS: if (is_reg || dev_ack) begin
+                if (!is_reg && dev_rsp != 0) begin
+                    reply_status <= DEVICE;
+                    executor <= REPLY;
+                end else begin
+                    if (!front.wr) read_words[exec_index] <= is_reg ? bmi_rd_data_node : mem_rd_data;
+                    if (exec_index == front.len) executor <= REPLY;
+                    else exec_index <= exec_index + 3'd1;
+                end
+            end
+            REPLY: if (dequeue) begin
+                reply_status <= OK;
+                exec_index <= '0;
+                executor <= CHECK;
+            end
+            default: executor <= CHECK;
+        endcase
+    end
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            tx <= RELAY;
+            tx_index <= '0;
+            ring_out <= ID == 0 ? PERMIT : '0;
+            time_ticks <= '0;
+            prefer_reply <= 1'b1;
+        end else begin
+            ring_out <= '0;
+            time_ticks <= time_ticks + 39'd1;
+            if (running) case (tx)
+                RELAY: begin
+                    tx_index <= '0;
+                    if (send_reply) begin
+                        prefer_reply <= 1'b0;
+                        ring_out <= encode({RSP, SELF, front.peer, 2'b0, front.wr,
+                                            front.len, front.addr, reply_status});
+                        tx <= reply_data ? READ_OUT : RELEASE_TOKEN;
+                    end else if (accept || send_leg) begin
+                        prefer_reply <= 1'b1;
+                        if (accept && cmd_error != OK) ring_out <= PERMIT;
+                        else if (accept && cmd_op == SET_TIME) begin
+                            time_ticks <= cmd_wdata[38:0];
+                            ring_out <= encode({SYNC, SELF, cmd_wdata[38:0] + 39'd1});
+                        end else begin
+                            ring_out <= encode({REQ, SELF, launch.peer, 2'b0, launch.wr,
+                                                launch.len, launch.addr, OK});
+                            tx <= launch.wr ? WRITE_OUT : RELEASE_TOKEN;
+                        end
+                    end else if (rx == HEADER && incoming.kind == SYNC) begin
+                        if (source == WAIT_SYNC) ring_out <= PERMIT;
+                        else begin
+                            time_ticks <= ring_in[38:0];
+                            ring_out <= encode({SYNC, incoming.src, ring_in[38:0] + 39'd1});
+                        end
+                    end else if (rx == TRANSIT || (rx == HEADER && !is_request && !is_response))
+                        ring_out <= ring_in;
+                end
+                WRITE_OUT: begin
+                    ring_out <= encode({DATA, tx_index, 10'b0, write_words[tx_index]});
+                    if (tx_index == outstanding.len) tx <= RELEASE_TOKEN;
+                    else tx_index <= tx_index + 3'd1;
+                end
+                READ_OUT: begin
+                    ring_out <= encode({DATA, tx_index, 10'b0, read_words[tx_index]});
+                    if (tx_index == front.len) tx <= RELEASE_TOKEN;
+                    else tx_index <= tx_index + 3'd1;
+                end
+                RELEASE_TOKEN: begin
+                    ring_out <= PERMIT;
+                    tx <= RELAY;
+                end
+            endcase
+        end
+    end
+`ifdef RING_ASSERT
+    always_ff @(posedge clk) if (running) begin
+        assert (!(enqueue && dequeue));
+        assert (!queued[NODE_W'(SELF)]);
+        assert (int'(head) < DEPTH && int'(tail) < DEPTH);
+        if (enqueue) assert ($countones(queued) < DEPTH);
+        if (dequeue) assert (queued[NODE_W'(front.peer)]);
+        if (executor != CHECK) assert (|queued);
+        if (token_here) assert (!bad_frame);
+        assert ($onehot0({send_reply, send_leg, accept}));
+    end
+`endif
+endmodule

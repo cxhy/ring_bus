@@ -1,6 +1,6 @@
 // Two real nodes, each can issue register reads/writes to its peer.
 // Request offers, write contents and completion stalls are symbolic.
-module pair(input clk, input [1:0] offer, wr, ready, input [31:0] data);
+module pair #(parameter bit PACKET = 0) (input clk, input [1:0] offer, wr, ready, input [31:0] data);
     reg rst_n = 0;
     always @(posedge clk) rst_n <= 1;
     wire [48:0] link [0:1];
@@ -57,7 +57,7 @@ module pair(input clk, input [1:0] offer, wr, ready, input [31:0] data);
             assert (!fault[i]);
             assert (!(accept[i] && pending[i]));
             assert (!stalled[i] || valid[i]);
-            assert (age[i] < 10);
+            assert (age[i] < (PACKET ? 13 : 10));
             assert (wait_age[i] < 10);
             if (rd_en[1-i] || wr_en[1-i]) begin
                 assert (pending[i] && !executed[i]);
@@ -71,6 +71,11 @@ module pair(input clk, input [1:0] offer, wr, ready, input [31:0] data);
             end
         end
     end endgenerate
-    always @* if (rst_n)
-        assert ($onehot({inflight,link[0][47:45]==1,link[1][47:45]==1}));
+    wire [1:0] tokens = {link[0][47:45]==1,link[1][47:45]==1};
+    always @* if (rst_n) begin
+        // With two peers and no loopback, each non-idle flit is consumed
+        // immediately. The only live link carries permission or its packet.
+        if (PACKET) assert ($onehot({|link[0], |link[1]}));
+        else assert ($onehot({inflight,tokens}));
+    end
 endmodule
