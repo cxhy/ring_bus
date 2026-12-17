@@ -10,10 +10,15 @@ uv --version
 (
     cd "$build"
     sed -n '1,/^);/p' node_biu.sv > mapped.sv
+    parameter=
+    if [[ -n ${DEV_TIMEOUT_CYCLES:-} ]]; then
+        [[ $DEV_TIMEOUT_CYCLES =~ ^[0-9]+$ ]] || exit 2
+        parameter="-GDEV_TIMEOUT_CYCLES=$DEV_TIMEOUT_CYCLES"
+    fi
     for id in 0 1 2; do
         echo "node ID=$id"
         uv run --no-project --python 3.13 --with yowasp-yosys==0.72.0.0.post1310 \
-            yowasp-yosys -Q -T -p "read_slang -j 1 --top node_biu -GID=$id node_biu.sv;
+            yowasp-yosys -Q -T -p "read_slang -j 1 --top node_biu -GID=$id $parameter node_biu.sv;
                 synth -noabc -top node_biu; check -assert; stat; ltp -noff;
                 rename node_biu node_$id; write_verilog -noattr node_$id.v" > synth.log 2>&1 || {
                 tail -60 synth.log; exit 1;
