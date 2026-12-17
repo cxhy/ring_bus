@@ -25,7 +25,7 @@ module chain #(parameter int N = 5);
 
     always #5 clk = !clk;
     for (genvar node = 0; node < N; node++) begin : g_node
-        node_biu #(.NODES(N), .ID(node)) dut (
+        node_biu #(.NODES(N), .ID(node), .DEV_TIMEOUT_CYCLES(1024)) dut (
             .clk, .rst_n, .ring_in(link[(node+N-1)%N]), .ring_out(link[node]),
             .cmd_valid(cmd_valid[node]), .cmd_ready(cmd_ready[node]),
             .cmd_op({2'b0, write_cmd}), .cmd_dst(6'(target)), .cmd_addr(address),
@@ -159,7 +159,6 @@ module chain #(parameter int N = 5);
                     if (kind == DATA) checked_data_bypass++;
                 end
             end
-            // Compare all 49 bits of the pre-edge input with the post-edge output.
             if (link[node] !== expected)
                 $fatal(1, "N=%0d src=%0d dst=%0d node=%0d input=%h expected=%h got=%h",
                        N, source, target, node, incoming, expected, link[node]);
@@ -216,7 +215,7 @@ module chain #(parameter int N = 5);
             end
         end
 
-        // Across both directions each pair contributes four headers and nine data words.
+        // Per ordered pair each read/write round trip contributes two headers and one payload.
         if (checked_bypass != 13*PAIRS*(N-2) ||
             checked_data_bypass != 9*PAIRS*(N-2))
             $fatal(1, "N=%0d unexpected bypass coverage flits=%0d DATA=%0d",

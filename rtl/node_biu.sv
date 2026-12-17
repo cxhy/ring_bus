@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 module node_biu #(
     parameter int NODES = 3,
-    parameter int ID = 0
+    parameter int ID = 0,
+    parameter int DEV_TIMEOUT_CYCLES = 0
 ) (
     input logic clk, rst_n,
     input logic [48:0] ring_in,
@@ -35,6 +36,10 @@ module node_biu #(
 );
     if (NODES < 2 || NODES > 63 || ID < 0 || ID >= NODES) begin : g_bad_config
         initial $fatal(1, "Require 2 <= NODES <= 63 and 0 <= ID < NODES");
+    end
+
+    if (DEV_TIMEOUT_CYCLES < 0) begin : g_bad_timeout
+        initial $fatal(1, "Require DEV_TIMEOUT_CYCLES >= 0");
     end
 
     localparam logic [5:0] SELF = 6'(ID), LIMIT = 6'(NODES), ALL = 6'd63;
@@ -80,7 +85,7 @@ module node_biu #(
     endfunction
 
     typedef enum logic [2:0] {AVAILABLE, WAIT_RSP, NEXT_LEG, WAIT_SYNC, COMPLETE} source_t;
-    typedef enum logic [1:0] {HEADER, TRANSIT, WRITE_IN, READ_IN} rx_t;
+    typedef enum logic [2:0] {HEADER, TRANSIT, WRITE_IN, READ_IN, RETURN_IN} rx_t;
     typedef enum logic [1:0] {RELAY, WRITE_OUT, READ_OUT, RELEASE_TOKEN} tx_t;
     typedef enum logic [1:0] {CHECK, ACCESS, REPLY} executor_t;
     source_t source;
@@ -109,13 +114,18 @@ module node_biu #(
     logic broadcast, prefer_reply;
     logic bad_frame, running, token_here, accept, send_leg, send_reply;
     logic is_request, is_response, with_data, enqueue, dequeue, reply_data;
+    logic is_return, return_done;
+    logic [5:0] return_age;
     header_t incoming;
 
     assign incoming = ring_in[47:0];
-    assign received = {incoming.src, incoming.op == WRITE, incoming.len, incoming.addr};
+    assign is_return = rx == HEADER && incoming.kind == REQ && incoming.src == SELF;
+    assign received = {is_return ? incoming.dst : incoming.src,
+                       incoming.op == WRITE, incoming.len, incoming.addr};
     assign with_data = has_data(incoming.kind, incoming.op, incoming.status);
     assign is_request = rx == HEADER && incoming.kind == REQ && incoming.dst == SELF;
     assign is_response = rx == HEADER && incoming.kind == RSP && incoming.dst == SELF;
+    assign return_done = (is_return && !with_data) || (rx == RETURN_IN && rx_index == rx_len);
     assign front = (|queued) ? requests[head] : '0;
 
     always_comb begin
@@ -129,8 +139,12 @@ module node_biu #(
             cmd_error = ADDRESS;
     end
 
-    logic bad_header, duplicate_request, unexpected_reply;
-    assign bad_header = |{incoming.src >= LIMIT, incoming.src == SELF,
+    logic bad_header, duplicate_request, unexpected_reply, unexpected_return;
+    // An unclaimed REQ must be the first non-idle flit after launch.
+    // A ring with a missing ID has between 2 and NODES-1 registered hops.
+    assign unexpected_return = is_return && (source != WAIT_RSP || received != outstanding ||
+                                             return_age < 6'd2 || incoming.dst == 0);
+    assign bad_header = |{incoming.src >= LIMIT, incoming.src == SELF && !is_return,
                           incoming.dst >= LIMIT, incoming.dst == incoming.src,
                           incoming.op > WRITE, bad_range(incoming.addr, incoming.len, incoming.op),
                           incoming.kind == REQ && incoming.status != OK,
@@ -140,17 +154,18 @@ module node_biu #(
     assign unexpected_reply = is_response && (source != WAIT_RSP || received != outstanding);
 
     // Transit packets and locally consumed packets share one framing check.
-    // Once we take TOKEN, no trailing traffic can reach us during injection.
+    // An unclaimed write can wrap before we finish sending its DATA or TOKEN.
     always_comb begin
-        if (tx != RELAY) bad_frame = ring_in != 0;
-        else if (source == WAIT_SYNC)
+        if (source == WAIT_SYNC)
             bad_frame = ring_in != 0 && (incoming.kind != SYNC || incoming.src != SELF);
         else if (rx != HEADER)
-            bad_frame = ring_in[47:32] != {DATA, rx_index, 10'b0};
+            bad_frame = ring_in[47:32] != {DATA, rx_index, 10'b0} ||
+                        (rx == RETURN_IN && ring_in[31:0] != write_words[rx_index]);
+        else if (tx != RELAY && !is_return) bad_frame = ring_in != 0;
         else case (incoming.kind)
             IDLE, TOKEN: bad_frame = ring_in[44:0] != 0;
             SYNC: bad_frame = incoming.src >= LIMIT || incoming.src == SELF;
-            REQ, RSP: bad_frame = bad_header || duplicate_request || unexpected_reply;
+            REQ, RSP: bad_frame = bad_header || duplicate_request || unexpected_reply || unexpected_return;
             default: bad_frame = 1'b1;
         endcase
         bad_frame |= ^ring_in;
@@ -173,6 +188,18 @@ module node_biu #(
     assign launch = source == NEXT_LEG ? outstanding :
                     {cmd_op == BCAST ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
     assign rsp_valid = source == COMPLETE;
+
+    // Closing the return window never retires a request.
+    always_ff @(posedge clk) begin
+        if (!rst_n) return_age <= '0;
+        else if (running) begin
+            if (send_leg || (accept && cmd_error == OK && cmd_op != SET_TIME))
+                return_age <= 6'd1;
+            else if (ring_in == 0 && return_age != 0 && return_age < LIMIT - 6'd1)
+                return_age <= return_age + 6'd1;
+            else return_age <= '0;
+        end
+    end
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
@@ -197,12 +224,13 @@ module node_biu #(
                 end
             end
             WAIT_SYNC: if (incoming.kind == SYNC) source <= COMPLETE;
-            WAIT_RSP: if (is_response) begin
-                if (incoming.status != OK) rsp_status <= incoming.status;
+            WAIT_RSP: if (is_response || return_done) begin
+                if (return_done) rsp_status <= ADDRESS;
+                else if (incoming.status != OK) rsp_status <= incoming.status;
                 if (broadcast && successor(outstanding.peer) != SELF) begin
                     outstanding.peer <= successor(outstanding.peer);
                     source <= NEXT_LEG;
-                end else if (!with_data) source <= COMPLETE;
+                end else if (return_done || !with_data) source <= COMPLETE;
             end else if (rx == READ_IN) begin
                 rsp_rdata[{rx_index, 5'b0} +: 32] <= ring_in[31:0];
                 if (rx_index == rx_len) source <= COMPLETE;
@@ -235,6 +263,7 @@ module node_biu #(
                     rx_index <= '0;
                     if (is_request) rx <= WRITE_IN;
                     else if (is_response) rx <= READ_IN;
+                    else if (is_return) rx <= RETURN_IN;
                     else rx <= TRANSIT;
                 end
             end else begin
@@ -252,6 +281,10 @@ module node_biu #(
         end
     end
 
+    localparam int WAIT_W = DEV_TIMEOUT_CYCLES <= 1 ? 1 : $clog2(DEV_TIMEOUT_CYCLES);
+    localparam logic [WAIT_W-1:0] LAST_WAIT = WAIT_W'(DEV_TIMEOUT_CYCLES - 1);
+    logic [WAIT_W-1:0] wait_count;
+    logic mem_quarantined;
     logic is_reg, permitted, issue;
     assign mem_sel = front.addr[24:12];
     assign is_reg = mem_sel == 0;
@@ -271,6 +304,8 @@ module node_biu #(
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             executor <= CHECK;
+            wait_count <= '0;
+            mem_quarantined <= 1'b0;
             exec_index <= '0;
             reply_status <= OK;
         end else if (running) case (executor)
@@ -280,10 +315,14 @@ module node_biu #(
                     executor <= REPLY;
                 end else if (exec_index == front.len) begin
                     exec_index <= '0;
-                    executor <= ACCESS;
+                    if (!is_reg && mem_quarantined) begin
+                        reply_status <= DEVICE;
+                        executor <= REPLY;
+                    end else executor <= ACCESS;
                 end else exec_index <= exec_index + 3'd1;
             end
             ACCESS: if (is_reg || dev_ack) begin
+                wait_count <= '0;
                 if (!is_reg && dev_rsp != 0) begin
                     reply_status <= DEVICE;
                     executor <= REPLY;
@@ -292,7 +331,13 @@ module node_biu #(
                     if (exec_index == front.len) executor <= REPLY;
                     else exec_index <= exec_index + 3'd1;
                 end
-            end
+            end else if (DEV_TIMEOUT_CYCLES != 0 && wait_count == LAST_WAIT) begin
+                // Untagged late acks must be purged by device reset.
+                wait_count <= '0;
+                mem_quarantined <= 1'b1;
+                reply_status <= DEVICE;
+                executor <= REPLY;
+            end else if (DEV_TIMEOUT_CYCLES != 0) wait_count <= wait_count + 1'b1;
             REPLY: if (dequeue) begin
                 reply_status <= OK;
                 exec_index <= '0;
@@ -337,7 +382,7 @@ module node_biu #(
                             time_ticks <= ring_in[38:0];
                             ring_out <= encode({SYNC, incoming.src, ring_in[38:0] + 39'd1});
                         end
-                    end else if (rx == TRANSIT || (rx == HEADER && !is_request && !is_response))
+                    end else if (rx == TRANSIT || (rx == HEADER && !is_request && !is_response && !is_return))
                         ring_out <= ring_in;
                 end
                 WRITE_OUT: begin
@@ -366,6 +411,8 @@ module node_biu #(
         if (dequeue) assert (queued[NODE_W'(front.peer)]);
         if (executor != CHECK) assert (|queued);
         if (token_here) assert (!bad_frame);
+        if (mem_quarantined) assert (!(bmi_rd || bmi_wr));
+        if (is_return || rx == RETURN_IN) assert (!enqueue && source == WAIT_RSP);
         assert ($onehot0({send_reply, send_leg, accept}));
     end
 `endif
