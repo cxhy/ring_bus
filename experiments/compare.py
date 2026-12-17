@@ -90,15 +90,17 @@ def run(cfg, seed, mix):
         # Two headers, one traversal in all. A registered cut-through hop adds
         # one cycle; store-and-forward pays serialization at every data hop.
         serialization = beats * (data_hops if cfg.forward == 'store' else 1)
-        now += N + serialization + 2*len(j.words) + j.wait + 2
+        # Release at the last return edge. The next token grant costs one
+        # more cycle, counted by returns, not in the device service time.
+        now += N + serialization + 2*len(j.words) + j.wait + 1
         assert j not in done and j.src == winner
         done.add(j)
-        latencies.append(now-j.arrival)
+        latencies.append(now-j.arrival+1)  # ready host samples result next edge
         # Distributed token becomes available at the next node one hop later.
         # A separate credit path models a four-cycle release flight.
         returns.append(now + (1 if cfg.grant == 'token' else N))
     assert done == offered and permits+len(returns) == cfg.window
-    return 1000*len(done)/now, sorted(latencies)[(len(done)*95-1)//100], max(latencies)
+    return 1000*len(done)/(now+1), sorted(latencies)[(len(done)*95-1)//100], max(latencies)
 
 
 def pressure():
@@ -113,7 +115,8 @@ def pressure():
                 free += 1
             if fifo and t % 4 == 0:
                 completed.append(fifo.popleft())
-                returns.append(t+2)
+                if mode == 'credit':
+                    returns.append(t+2)
             if inflight and t == inflight[0][0]:
                 _, data = inflight.popleft()
                 if len(fifo) < 4:
@@ -125,7 +128,8 @@ def pressure():
                     fifo.append(pending.popleft())
                 elif mode == 'unprotected' or (mode == 'credit' and free):
                     inflight.append((t+2, pending.popleft()))
-                    free -= 1
+                    if mode == 'credit':
+                        free -= 1
             if mode == 'credit':
                 assert free + len(fifo) + len(inflight) + len(returns) == 4
             if not (pending or fifo or inflight or returns):
