@@ -138,10 +138,310 @@ module tb_recovery;
         end
     endtask
 
+    task automatic response(input logic vc, input logic [2:0] status,
+                            input logic [31:0] data = 0);
+        cbc_ring_intf_s f;
+        while (responses.size()==0) tick();
+        f = responses.pop_front();
+        if (!f.ST || !f.ET || f.len != 0 || f.bc || f.opcode[5] != vc ||
+            f.opcode[4] || f.opcode[2:0] != status || f.data !== 256'(data))
+            $fatal(1, "bad response op=%h data=%h expected VC=%b status=%h data=%h",
+                   f.opcode,f.data,vc,status,data);
+    endtask
+
+    task automatic quiet();
+        tick(20);
+        if (responses.size() != 0 || emitted.size() != 0 || bsi_excpt)
+            $fatal(1, "unexpected response, BSI packet or exception");
+    endtask
+
+    task automatic routing();
+        reset_node();
+        send(1, 'hfff, 'habcdef01);
+        response(0,2);
+        send(2, 'hfff);
+        response(0,2,'habcdef01);
+        send(1, 'hfff, 'h1111, 12);
+        send('h81, 'hfff, 'h1111);
+        disable_to_biu = 1;
+        send(1, 'hfff, 'h1111);
+        disable_to_biu = 0;
+        bc_en = 0;
+        send(1, 'hfff, 'h1111, 63);
+        bc_en = 1;
+        tick(20);
+        if (forwarded.size()!=3 || rw!=1 || rr!=1 || regs['hfff]!='habcdef01)
+            $fatal(1, "wrong target side effect");
+        send(1, 'hfff, 'h55556666, 63);
+        quiet();
+        if (forwarded.size()!=4 || rw!=2 || regs['hfff]!='h55556666)
+            $fatal(1, "broadcast delivery");
+        vld_reg_wr_addr = 0; vld_reg_addr = 0;
+        vld_mem_wr_addr = 0; vld_mem_addr = 0;
+        send(1, 12); response(0,3);
+        send(0, 12); response(0,3);
+        send('h21, 'h1000); response(1,3);
+        send('h20, 'h1000); response(1,3);
+        vld_reg_wr_addr = 1; vld_reg_addr = 1;
+        send('h41, 12); response(0,4);
+        send('h07, 12); response(0,4);
+        quiet();
+        if (rr!=1 || rw!=2 || mr+mw!=0) $fatal(1, "illegal access");
+        $display("PASS routing, broadcast, ECC read opcode, invalid requests");
+    endtask
+
+    task automatic memory_access();
+        reset_node();
+        send(1, 'h1ffffff, 'hdeadc0de);
+        while (!bmi_wr) tick();
+        repeat (7) begin
+            if (!bmi_wr || {mem_sel,mem_addr}!='h1ffffff || mem_wr_data!='hdeadc0de ||
+                responses.size()!=0) $fatal(1, "unstable write while stalled");
+            tick();
+        end
+        dev_ack = 1; tick(); dev_ack = 0;
+        response(0,2);
+        send('h22, 'h1ffffff);
+        while (!bmi_rd) tick();
+        tick(3);
+        if (!bmi_rd || {mem_sel,mem_addr}!='h1ffffff) $fatal(1, "read stalled");
+        dev_ack = 1;
+        response(1,2,'hdeadc0de);
+        dev_rsp = 2;
+        send('h21, 'h1000, 'h123); response(1,1);
+        send(0, 'h1000); response(0,1);
+        quiet();
+        if (mr!=2 || mw!=2 || maddr[2]!='h1000 || maddr[3]!='h1000)
+            $fatal(1, "device handshake count or address");
+        dev_ack = 0;
+        send(0, 'h1000);
+        while (!bmi_rd) tick();
+        reset_node();
+        dev_ack = 1;
+        quiet();
+        if (mr+mw!=0 || bmi_rd || bmi_wr) $fatal(1, "reset replay");
+        $display("PASS delayed ack, memory errors, reset cancellation");
+    endtask
+
+    task automatic dma_write();
+        reset_node();
+        dev_ack = 1;
+        for (int n=2; n<=8; n++) begin
+            for (int i=0;i<n;i++) begin
+                send('h21,'h2000,'h10000*n+i,ID,i==0,i==n-1,3'(n-1));
+                if (mw!=0) $fatal(1, "partial DMA write");
+            end
+            response(1,2);
+            if (mw!=n) $fatal(1, "wrong burst count %0d vs %0d",mw,n);
+            for (int i=0;i<n;i++) begin
+                if (maddr[i] != 25'('h2000+i) || ram[i] != 'h10000*n+i)
+                    $fatal(1, "bad DMA data/address %0d",i);
+                send('h20,'h2000+i);
+                response(1,2,'h10000*n+i);
+            end
+            quiet();
+            reset_node(); dev_ack = 1;
+        end
+        // ET arrives one beat early. No partial writes may escape.
+        send('h21,'h2000,1,ID,1,0,2);
+        send('h21,'h2000,2,ID,0,1,2);
+        tick(20);
+        if (mw!=0 || bmi_wr) $fatal(1, "truncated write committed");
+        $display("PASS VC1 DMA bursts 2..8, readback, early ET");
+    endtask
+
+    task automatic contention();
+        reset_node();
+        send('h21,'h2000,42);
+        while (!bmi_wr) tick();
+        for (int i=0;i<6;i++) begin
+            send('h21,'h2010+i, 'h100+i);
+            send(1, 'h100+i, 'h200+i);
+        end
+        dev_ack = 1;
+        for (int i=0;i<40;i++) send(1, 32'(i), 'hfff, 9);
+        if (responses.size()!=0 || forwarded.size()!=40) $fatal(1, "bypass arbitration");
+        response(1,2);
+        repeat (6) response(0,2);
+        repeat (6) response(1,2);
+        quiet();
+        if (mw!=7 || rw!=6) $fatal(1, "lost or duplicate request");
+        for (int i=0;i<6;i++) begin
+            if (writes[i]!=12'('h100+i) || regs['h100+i]!='h200+i ||
+                maddr[i+1]!=25'('h2010+i) || ram['h10+i]!='h100+i)
+                $fatal(1, "queue corruption");
+        end
+        $display("PASS concurrent VC queues under bypass and response stalls");
+    endtask
+    task automatic bsi_packets();
+        logic [183:0] raw;
+        logic [191:0] padded;
+        cbc_ring_intf_s f;
+        raw = 184'hfedcba98765432_ff_123456789abcde_ff_11223344556677;
+        padded = {8'b0,raw[183:128],8'b0,raw[119:64],8'b0,raw[55:0]};
+        reset_node();
+        for (int n=1;n<=3;n++) begin
+            bsi_wr_full_word = 2'(n); bsi_fifo_index = 5; bsi_wr_data = raw;
+            bsi_wr = 1; tick(); bsi_wr = 0; bsi_wr_data = '1;
+            tick(2);
+            repeat (4) send(0, 0, 0, 12);
+            tick(12);
+            if (emitted.size()!=1+2*n) $fatal(1,"BSI beat count n=%0d got %0d",n,emitted.size());
+            for (int i=0;i<=2*n;i++) begin
+                f = emitted.pop_front();
+                if (f.ST != (i==0) || f.ET != (i==2*n) || f.len!=3'(2*n-1) ||
+                    f.opcode!=0 || f.bc) $fatal(1,"BSI framing");
+                if (i==0) begin
+                    if (f.addr!={3'b0,3'(2*n-1),22'b0,3'd5,1'b0}) $fatal(1,"BSI header");
+                end else if (f.data!==256'(padded[(i-1)*32 +: 32]))
+                    $fatal(1,"BSI payload n=%0d beat=%0d",n,i);
+            end
+        end
+        quiet();
+        if (bsi_dev_cred!=81 || bsi_xbc_cred!=33 || forwarded.size()!=12)
+            $fatal(1,"credit accounting or bypass");
+        $display("PASS BSI 1/2/3 lanes, payload integrity across preemption");
+    endtask
+
+    task automatic time_sync();
+        reset_node();
+        i_biu_delay = 1;
+        send(3,0,'h12340000,ID,1,0);
+        send(3,0,1,ID,0,1);
+        if (ts_sns!==64'h1_12440000 || ts_ns!==64'h1_1244) $fatal(1,"time load");
+        i_inc_value = 'h10000;
+        tick(3);
+        if (ts_ns!==64'h1_1247) $fatal(1,"time increment");
+        i_ns_top = 'h11248;
+        tick();
+        if (ts_ns!==0) $fatal(1,"time rollover");
+        quiet();
+        if (rr+rw+mr+mw!=0) $fatal(1,"time packet side effect");
+        $display("PASS timestamp load, compensation, increment and rollover");
+    endtask
+
+    task automatic bad_bursts();
+        reset_node();
+        dev_ack = 1;
+        send(1,'h1000,1,ID,1,0,1);
+        tick(20);
+        if (mw!=0 || bmi_wr) $fatal(1, "incomplete VC0 header caused %0d writes",mw);
+        response(0,4);
+        send('h21,'h1fff,1,ID,1,0,1);
+        send('h21,'h1fff,2,ID,0,1,1);
+        response(1,3);
+        send('h21,'h2000,1,ID,1,0,1);
+        send('h21,'h2001,2,ID,0,1,1);
+        response(1,4);
+        send('h21,'h2000,1,ID,1,0,1);
+        send('h21,'h2000,2,ID,0,0,1);
+        response(1,4);
+        if (mw!=0) $fatal(1,"bad DMA burst committed");
+        $display("PASS malformed, cross-page, changed address and missing ET");
+    endtask
+
+    task automatic saturation();
+        reset_node();
+        send('h20,'h2000);
+        while (!bmi_rd) tick();
+        for (int i=0;i<9;i++) send(1,'h80+i,i+1);
+        tick(2);
+        if (!bsi_excpt) $fatal(1, "missing overflow report");
+        dev_ack = 1;
+        tick(100);
+        if (rw!=8 || responses.size()!=9 || !bsi_excpt) $fatal(1, "overflow corrupts count");
+        for (int i=0;i<8;i++)
+            if (writes[i]!=12'('h80+i) || regs['h80+i]!=i+1) $fatal(1, "overflow overwrote head");
+        reset_node();
+        bsi_wr_full_word = 3;
+        repeat (6) begin
+            bsi_wr = 1; tick(); bsi_wr = 0; tick(10);
+        end
+        if (bsi_xbc_cred!=6 || bsi_cred || emitted.size()!=42 || bsi_excpt)
+            $fatal(1, "long packet credit reservation");
+        bsi_wr_full_word = 1;
+        repeat (2) begin
+            bsi_wr = 1; tick(); bsi_wr = 0; tick(5);
+        end
+        if (bsi_cred || bsi_xbc_cred!=0 || bsi_dev_cred!=48 || emitted.size()!=48 || bsi_excpt)
+            $fatal(1,"BSI credit exhaustion");
+        bsi_wr = 1; tick(8); bsi_wr = 0;
+        if (emitted.size()!=48 || bsi_xbc_cred!=0) $fatal(1,"BSI credit underflow");
+        $display("PASS full queue protection and BSI credit exhaustion");
+    endtask
+
+    task automatic isolation();
+        reset_node();
+        bsi_wr_full_word = 1;
+        bsi_wr_data = 'h2222;
+        bsi_wr = 1; tick(); bsi_wr = 0;
+        tick();  // header granted
+        disable_to_biu = 1;
+        tick(5);
+        if (bsi_cred || emitted.size()!=1 || forwarded.size()!=0 || bus_out!='0)
+            $fatal(1,"BSI leaked during isolation");
+        disable_to_biu = 0;
+        tick(4);
+        if (emitted.size()!=3 || emitted[1].data[31:0]!='h2222 || !emitted[2].ET)
+            $fatal(1,"BSI did not resume at pending beat");
+        disable_to_biu = 1;
+        tick();
+        if (bsi_cred) $fatal(1,"BSI ready during isolation");
+        reset_node();
+        // A BSI middle beat can carry all-zero data. Its repeated len is nonzero.
+        send(0,0,0,9,0,0,5);
+        send(0,0,'hf00d,9,0,0,5);
+        if (forwarded.size()!=2 || forwarded[1].data[31:0]!='hf00d)
+            $fatal(1,"dropped BSI middle beat");
+        $display("PASS BSI isolation, resume and transit of zero-valued beats");
+    endtask
+
+    task automatic dma_faults();
+        reset_node();
+        send('h21,'h3000,1,ID,1,0,2);
+        send('h21,'h3000,2,ID,0,0,2);
+        send('h21,'h3000,3,ID,0,1,2);
+        while (!bmi_wr) tick();
+        dev_ack = 1; tick(); dev_ack = 0;
+        repeat (4) begin
+            if (!bmi_wr || mem_addr!=1 || mem_sel!=3 || mem_wr_data!=2)
+                $fatal(1, "DMA changed stalled beat");
+            tick();
+        end
+        dev_rsp = 1; dev_ack = 1;
+        response(1,1);
+        quiet();
+        if (mw!=2 || ram[0]!=1) $fatal(1,"DMA failed to stop on error");
+        reset_node();
+        send('h21,'h2000,1,ID,1,0,1);
+        tick(1);
+        send('h21,'h2000,2,ID,0,1,1);
+        dev_ack = 1;
+        tick(20);
+        if (mw!=0 || !bsi_excpt) $fatal(1,"gap in DMA silently accepted");
+        send('h21,'h2000,3);
+        response(1,2);
+        if (mw!=1 || ram[0]!=3) $fatal(1,"failed to recover after gap");
+        $display("PASS DMA stall, device fault, fragment cancellation and restart");
+    endtask
+
     initial clk = 0;
     always #5 clk = !clk;
     initial begin
         probe();
+        if (!$test$plusargs("baseline")) begin
+            routing();
+            memory_access();
+            dma_write();
+            contention();
+            bsi_packets();
+            time_sync();
+            saturation();
+            bad_bursts();
+            dma_faults();
+            isolation();
+            $display("PASS reconstruction suite");
+        end
         $finish;
     end
 endmodule
