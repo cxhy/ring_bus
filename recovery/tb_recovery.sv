@@ -25,6 +25,8 @@ module tb_recovery;
     logic [79:0] o_bmi_req_out;
     logic        vld_reg_addr, vld_mem_addr;
     logic        vld_reg_wr_addr, vld_mem_wr_addr;
+    logic allow_mem_write, deny_word_one;
+    assign vld_mem_wr_addr = allow_mem_write && !(deny_word_one && mem_addr == 1);
     logic [12:0] mem_sel;
     logic [19:0] i_biu_delay;
     logic [28:0] i_inc_value;
@@ -36,9 +38,9 @@ module tb_recovery;
 
     // Peripheral models and scoreboard sample DUT outputs before the NBA update.
     logic [31:0] regs [4096];
-    logic [31:0] ram [4096];
+    logic [31:0] ram [logic [24:0]];
     assign bmi_rd_data_node = regs[bmi_addr_node];
-    assign mem_rd_data = ram[mem_addr];
+    assign mem_rd_data = ram[{mem_sel,mem_addr}];
     int rr, rw, mr, mw, cycles;
     cbc_ring_intf_s responses[$], emitted[$], forwarded[$];
     logic [11:0] writes[$];
@@ -67,7 +69,7 @@ module tb_recovery;
             if ((bmi_rd || bmi_wr) && dev_ack) begin
                 maddr.push_back({mem_sel,mem_addr});
                 if (bmi_wr) begin
-                    if (dev_rsp == 0) ram[mem_addr] <= mem_wr_data;
+                    if (dev_rsp == 0) ram[{mem_sel,mem_addr}] = mem_wr_data;
                     mw++;
                 end else mr++;
             end
@@ -91,7 +93,7 @@ module tb_recovery;
         bsi_wr = 0; bsi_wr_data = 0; bsi_wr_full_word = 0; bsi_fifo_index = 0;
         disable_to_biu = 0; bc_en = 1;
         vld_reg_addr = 1; vld_reg_wr_addr = 1;
-        vld_mem_addr = 1; vld_mem_wr_addr = 1;
+        vld_mem_addr = 1; allow_mem_write = 1; deny_word_one = 0;
         i_inc_value = 0; i_biu_delay = 0; i_ns_top = 1_000_000_000; right_shift = 0;
         tick(3);
         rst_n = 1;
@@ -177,7 +179,7 @@ module tb_recovery;
         if (forwarded.size()!=4 || rw!=2 || regs['hfff]!='h55556666)
             $fatal(1, "broadcast delivery");
         vld_reg_wr_addr = 0; vld_reg_addr = 0;
-        vld_mem_wr_addr = 0; vld_mem_addr = 0;
+        allow_mem_write = 0; vld_mem_addr = 0;
         send(1, 12); response(0,3);
         send(0, 12); response(0,3);
         send('h21, 'h1000); response(1,3);
@@ -234,7 +236,7 @@ module tb_recovery;
             response(1,2);
             if (mw!=n) $fatal(1, "wrong burst count %0d vs %0d",mw,n);
             for (int i=0;i<n;i++) begin
-                if (maddr[i] != 25'('h2000+i) || ram[i] != 'h10000*n+i)
+                if (maddr[i] != 25'('h2000+i) || ram[25'('h2000+i)] != 'h10000*n+i)
                     $fatal(1, "bad DMA data/address %0d",i);
                 send('h20,'h2000+i);
                 response(1,2,'h10000*n+i);
@@ -245,6 +247,7 @@ module tb_recovery;
         // ET arrives one beat early. No partial writes may escape.
         send('h21,'h2000,1,ID,1,0,2);
         send('h21,'h2000,2,ID,0,1,2);
+        response(1,4);
         tick(20);
         if (mw!=0 || bmi_wr) $fatal(1, "truncated write committed");
         $display("PASS VC1 DMA bursts 2..8, readback, early ET");
@@ -268,7 +271,7 @@ module tb_recovery;
         if (mw!=7 || rw!=6) $fatal(1, "lost or duplicate request");
         for (int i=0;i<6;i++) begin
             if (writes[i]!=12'('h100+i) || regs['h100+i]!='h200+i ||
-                maddr[i+1]!=25'('h2010+i) || ram['h10+i]!='h100+i)
+                maddr[i+1]!=25'('h2010+i) || ram[25'('h2010+i)]!='h100+i)
                 $fatal(1, "queue corruption");
         end
         $display("PASS concurrent VC queues under bypass and response stalls");
@@ -411,7 +414,7 @@ module tb_recovery;
         dev_rsp = 1; dev_ack = 1;
         response(1,1);
         quiet();
-        if (mw!=2 || ram[0]!=1) $fatal(1,"DMA failed to stop on error");
+        if (mw!=2 || ram[25'h3000]!=1) $fatal(1,"DMA failed to stop on error");
         reset_node();
         send('h21,'h2000,1,ID,1,0,1);
         tick(1);
@@ -421,13 +424,80 @@ module tb_recovery;
         if (mw!=0 || !bsi_excpt) $fatal(1,"gap in DMA silently accepted");
         send('h21,'h2000,3);
         response(1,2);
-        if (mw!=1 || ram[0]!=3) $fatal(1,"failed to recover after gap");
+        if (mw!=1 || ram[25'h2000]!=3) $fatal(1,"failed to recover after gap");
         $display("PASS DMA stall, device fault, fragment cancellation and restart");
+    endtask
+
+    task automatic access_checks();
+        reset_node();
+        dev_ack = 1;
+        deny_word_one = 1;
+        send('h21,'h4000,1,ID,1,0,2);
+        send('h21,'h4000,2,ID,0,0,2);
+        send('h21,'h4000,3,ID,0,1,2);
+        response(1,3);
+        if (mw!=0) $fatal(1, "preflight failed to reject invalid second word");
+        deny_word_one = 0;
+        vld_reg_addr = 0;
+        send(1, 'h001, 123); response(0,2);
+        send(0, 'h001); response(0,3);
+        vld_reg_wr_addr = 0; vld_reg_addr = 1;
+        send(1, 'h001, 456); response(0,3);
+        send(0, 'h001); response(0,2,123);
+        vld_mem_addr = 0;
+        send(1, 'h4001, 123); response(0,2);
+        send(1, 'h5001, 456); response(0,2);
+        send(0, 'h4001); response(0,3);
+        vld_mem_addr = 1; allow_mem_write = 0;
+        send(1, 'h4001, 0); response(0,3);
+        send(0, 'h4001); response(0,2,123);
+        send(0, 'h5001); response(0,2,456);
+        quiet();
+        if (mw!=2 || mr!=2 || rw!=1 || rr!=1) $fatal(1,"permission side effects");
+        $display("PASS distinct register and memory permissions, page selects, DMA preflight");
+    endtask
+
+    task automatic full_replace();
+        reset_node();
+        send('h20,'h2000);
+        while (!bmi_rd) tick();
+        for (int i=0;i<8;i++) send(1,'h90+i,'h900+i);
+        dev_ack = 1;
+        tick(2); // device completion then response grant, executor returns to IDLE
+        send(1,'h98,'h908);
+        tick(60);
+        if (rw!=9 || responses.size()!=10 || bsi_excpt) $fatal(1,"full pop/push lost a write");
+        for (int i=0;i<9;i++)
+            if (writes[i]!=12'('h90+i) || regs['h90+i]!='h900+i)
+                $fatal(1,"full pop/push changed order or data");
+        $display("PASS full queue simultaneous removal and replacement");
+    endtask
+
+    task automatic broadcast_device();
+        reset_node();
+        send(1,'h1234567,'hbeef,63);
+        while (!bmi_wr) tick();
+        repeat (3) begin
+            if (!bmi_bc || !bmi_wr || o_bmi_req_out !==
+                {8'h1,6'd63,3'd0,1'b1,30'h1234567,32'hbeef})
+                $fatal(1,"broadcast request observation");
+            tick();
+        end
+        dev_ack = 1;
+        quiet();
+        if (bmi_bc || mw!=1 || forwarded.size()!=1 || ram[25'h1234567]!='hbeef)
+            $fatal(1,"broadcast delivery to device");
+        $display("PASS broadcast device handshake and packed request monitor");
     endtask
 
     initial clk = 0;
     always #5 clk = !clk;
     initial begin
+        string trace_path;
+        if ($value$plusargs("vcd=%s", trace_path)) begin
+            $dumpfile(trace_path);
+            $dumpvars(1, tb_recovery);
+        end
         probe();
         if (!$test$plusargs("baseline")) begin
             routing();
@@ -440,6 +510,9 @@ module tb_recovery;
             bad_bursts();
             dma_faults();
             isolation();
+            access_checks();
+            full_replace();
+            broadcast_device();
             $display("PASS reconstruction suite");
         end
         $finish;
