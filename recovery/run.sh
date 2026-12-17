@@ -8,8 +8,13 @@ trap 'rm -rf "$build"' EXIT
 run() {
     local source=$1
     shift
+    local -a trace=()
+    if [[ -n ${VCD:-} ]]; then
+        trace=(--trace-vcd --trace-depth 1)
+        set -- "$@" "+vcd=$VCD"
+    fi
     "$verilator_bin" --binary -j 4 --timing --assert --top-module tb_recovery \
-        --Mdir "$build/obj" "$source" recovery/tb_recovery.sv >"$build/build.log" || {
+        "${trace[@]}" --Mdir "$build/obj" "$source" recovery/tb_recovery.sv >"$build/build.log" || {
             cat "$build/build.log" >&2
             exit 1
         }
@@ -18,5 +23,21 @@ run() {
 case ${1:-test} in
     baseline) run ref/ringbus/ring_bus.sv +baseline ;;
     test) run "${2:-recovery/node_biu.sv}" ;;
-    *) echo 'usage: bash recovery/run.sh [baseline|test [source.sv]]' >&2; exit 2 ;;
+    synth)
+        command -v uv
+        uv --version
+        cp recovery/node_biu.sv "$build/"
+        (
+            cd "$build"
+            uv run --no-project --python 3.13 --with yowasp-yosys==0.72.0.0.post1310 \
+                yowasp-yosys -Q -T -p "read_slang -j 1 --top node_biu node_biu.sv;
+                synth -top node_biu -noabc; check -assert; write_verilog -noattr netlist.v" \
+                >synthesis.log || { cat synthesis.log >&2; exit 1; }
+            grep -E "Build succeeded|Found and reported" synthesis.log
+            # Yosys flattens the port types. The same testbench still needs the typedef.
+            sed '/^module node_biu/,$ d' node_biu.sv > gate.sv
+            cat netlist.v >> gate.sv
+        )
+        run "$build/gate.sv" ;;
+    *) echo 'usage: bash recovery/run.sh [baseline|synth|test [source.sv]]' >&2; exit 2 ;;
 esac
