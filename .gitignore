@@ -1,0 +1,6 @@
+# Local databases
+.dolt/
+*.db
+.*-credential-key
+proxieddb/
+*.gate.lock*
