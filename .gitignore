@@ -4,3 +4,6 @@
 .*-credential-key
 proxieddb/
 *.gate.lock*
+
+# Local instructions
+/*.override.md
