@@ -8,3 +8,6 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Local Codex instructions
+AGENTS.override.md
