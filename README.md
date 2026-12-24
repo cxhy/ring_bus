@@ -8,7 +8,7 @@ ring_bus 是一个用 SystemVerilog 实现的片上环形总线 IP。CPU 通过�
 
 ## 快速开始
 
-在仓库根目录运行[最小示例](verification/axi4/example.cpp)。需要 Linux、Bash、GNU Make、支持 C++17 的 G++ 和 Verilator。以下命令使用 Verilator 5.052 验证，无需 UVM、商业 VIP 或物理 DDR。
+在仓库根目录运行[最小示例](verification/axi4/example.cpp)。需要 Linux、Bash、GNU Make、支持 C++17 的 G++ 和 Verilator。以下命令使用 Verilator 5.052 验证，无需 UVM、商业仿真工具或物理 DDR。
 
 ```bash
 VERILATOR="$(command -v verilator)" \
@@ -99,7 +99,7 @@ bash integration/verify.sh
 - **地址与等待**。互连应限制两个主口可访问的 DDR 窗口。设备不能依赖同一队列后方的请求产生当前应答。节点的 Memory 超时默认关闭，启用后也不覆盖 DDR 等待。
 - **完成与恢复**。向 `CTRL` 写入启动命令后，轮询 `STATUS` 或在中断时读取状态，以 `DONE` 和 `ERROR` 判断结果。`irq[0]` 对应 IN，`irq[1]` 对应 OUT。`PROGRESS` 只统计当前项成功提交的整块。失败块可能已有部分写入，不能仅按进度自动重放。
 
-上述示例验证参考配置。目标互连、缓存一致性、复位清理和工艺时序仍需在平台上验证。原有 UVMF 的 pins 回归和原厂 SVT 事务回归分别验收。历史结果及限制见[独立 IP 验证记录](docs/handoffs/ip-p0-min4.md)和 [DV 接入记录](verification/dv/RESULTS.md)。
+上述示例验证参考配置。目标互连、缓存一致性、复位清理和工艺时序仍需在平台上验证。各仿真后端的事务回归分别验收。历史结果及限制见[独立 IP 验证记录](docs/handoffs/ip-p0-min4.md)和 [DV 接入记录](verification/dv/RESULTS.md)。
 
 ## 开发文档
 
