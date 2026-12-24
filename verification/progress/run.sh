@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-v=${VERILATOR:-/home/guodz/app/verilator/v5.052/bin/verilator}
+v=${VERILATOR:-verilator}
 "$v" --version
 src=${1:-rtl/node_biu.sv}
 if [[ $src == legacy ]]; then src=prototypes/ring49/node_biu.sv; fi

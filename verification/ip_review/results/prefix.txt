@@ -1,0 +1,15 @@
+PASS prefix seed=1 limit=8 progress=0 ddr_words=8 stored=5
+PASS prefix seed=1 limit=4 progress=16 ddr_words=8 stored=5
+PASS prefix seed=1 limit=1 progress=20 ddr_words=6 stored=5
+PASS prefix seed=184 limit=8 progress=0 ddr_words=8 stored=5
+PASS prefix seed=184 limit=4 progress=16 ddr_words=8 stored=5
+PASS prefix seed=184 limit=1 progress=20 ddr_words=6 stored=5
+PASS prefix seed=2026 limit=8 progress=0 ddr_words=8 stored=5
+PASS prefix seed=2026 limit=4 progress=16 ddr_words=8 stored=5
+PASS prefix seed=2026 limit=1 progress=20 ddr_words=6 stored=5
+PASS prefix seed=42 limit=8 progress=0 ddr_words=8 stored=5
+PASS prefix seed=42 limit=4 progress=16 ddr_words=8 stored=5
+PASS prefix seed=42 limit=1 progress=20 ddr_words=6 stored=5
+PASS prefix seed=65535 limit=8 progress=0 ddr_words=8 stored=5
+PASS prefix seed=65535 limit=4 progress=16 ddr_words=8 stored=5
+PASS prefix seed=65535 limit=1 progress=20 ddr_words=6 stored=5

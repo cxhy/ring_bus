@@ -39,7 +39,7 @@ VCD=/tmp/node_biu.vcd bash recovery/run.sh test
 bash recovery/run.sh synth
 ```
 
-`baseline` 需要本机的 [ref 快照](../ref/README.md)。它验证原故障还能复现。其他命令只用 `recovery/` 内的文件。`synth` 使用 uv 临时环境和 Python 3.13，首次运行会下载脚本固定版本的 YoWASP Yosys。脚本用 Slang 解析，进行通用逻辑综合，再用同一测试台驱动扁平端口网表。临时编译目录在退出时清理。
+`baseline` 需要原始快照 `ref/ringbus/ring_bus.sv`（不随仓库发布）。它验证原故障还能复现。其他命令只用 `recovery/` 内的文件。`synth` 使用 uv 临时环境和 Python 3.13，首次运行会下载脚本固定版本的 YoWASP Yosys。脚本用 Slang 解析，进行通用逻辑综合，再用同一测试台驱动扁平端口网表。临时编译目录在退出时清理。
 
 | 本轮结果 | 寄存器写 / 读 | Memory 写 / 读 | 响应 | 旁路 |
 | --- | --- | --- | --- | --- |

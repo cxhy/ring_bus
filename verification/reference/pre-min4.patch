@@ -1,0 +1,27 @@
+diff --git a/rtl/axi_dma/axi_ring_channel.sv b/rtl/axi_dma/axi_ring_channel.sv
+index 5b2c3b3..7eaa6d3 100644
+--- a/rtl/axi_dma/axi_ring_channel.sv
++++ b/rtl/axi_dma/axi_ring_channel.sv
+@@ -123 +123,2 @@ module axi_ring_channel #(
+-    logic [3:0] ddr_limit, ring_limit, by_length, by_page;
++    logic [10:0] ddr_room;
++    logic [12:0] ring_room;
+@@ -143,5 +144,7 @@ module axi_ring_channel #(
+-    assign by_length = |remaining[31:5] ? 4'd8 : {1'b0, remaining[4:2]};
+-    assign ddr_limit = &ddr[11:5] ? 4'd8 - {1'b0, ddr[4:2]} : 4'd8;
+-    assign ring_limit = &ring_word[11:3] ? 4'd8 - {1'b0, ring_word[2:0]} : 4'd8;
+-    assign by_page = ddr_limit < ring_limit ? ddr_limit : ring_limit;
+-    assign planned_words = by_length < by_page ? by_length : by_page;
++    assign ddr_room = 11'd1024 - {1'b0, ddr[11:2]};
++    assign ring_room = 13'd4096 - {1'b0, ring_word[11:0]};
++    always_comb begin
++        planned_words = remaining >= 32'd32 ? 4'd8 : {1'b0, remaining[4:2]};
++        if (ddr_room < {7'b0, planned_words}) planned_words = ddr_room[3:0];
++        if (ring_room < {9'b0, planned_words}) planned_words = ring_room[3:0];
++    end
+@@ -292,5 +294,0 @@ module axi_ring_channel #(
+-    logic [10:0] ddr_room;
+-    logic [12:0] ring_room;
+-    assign ddr_room = 11'd1024 - {1'b0, ddr[11:2]};
+-    assign ring_room = 13'd4096 - {1'b0, ring_word[11:0]};
+-

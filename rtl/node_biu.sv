@@ -2,7 +2,10 @@
 module node_biu #(
     parameter int NODES = 3,
     parameter int ID = 0,
-    parameter int DEV_TIMEOUT_CYCLES = 0
+    parameter int DEV_TIMEOUT_CYCLES = 0,
+    // Local commands and local targets are independent of transit traffic.
+    parameter bit SRC_UNICAST_ONLY = 1'b0,
+    parameter bit CSR_ONLY_TARGET = 1'b0
 ) (
     input logic clk, rst_n,
     input logic [48:0] ring_in,
@@ -96,6 +99,7 @@ module node_biu #(
     // Each remote source can occupy at most one slot, including the head
     // under execution. The tail becomes visible only on a complete request.
     localparam int DEPTH = NODES-1;
+    localparam int TARGET_WORDS = CSR_ONLY_TARGET ? 1 : 8;
     localparam int PTR_W = DEPTH <= 1 ? 1 : $clog2(DEPTH);
     localparam int NODE_W = $clog2(NODES);
     typedef logic [PTR_W-1:0] ptr_t;
@@ -103,15 +107,21 @@ module node_biu #(
         return p == ptr_t'(DEPTH-1) ? '0 : p + 1'b1;
     endfunction
 
+    function automatic logic [31:0] target_index(input logic [2:0] index);
+        return CSR_ONLY_TARGET ? 32'd0 : 32'(index);
+    endfunction
+
     ptr_t head, tail;
     request_t requests [DEPTH];
-    logic [31:0] payload [DEPTH][8];
+    logic [31:0] payload [DEPTH][TARGET_WORDS];
     logic [NODES-1:0] queued;
     request_t front, outstanding, launch, received;
-    logic [7:0][31:0] write_words, read_words;
+    logic [7:0][31:0] write_words;
+    logic [TARGET_WORDS-1:0][31:0] read_words;
     logic [2:0] rx_index, rx_len, tx_index, exec_index;
     logic [1:0] cmd_error, reply_status;
     logic broadcast, prefer_reply;
+    logic cmd_bcast, cmd_sync, next_leg, wait_sync;
     logic bad_frame, running, token_here, accept, send_leg, send_reply;
     logic is_request, is_response, with_data, enqueue, dequeue, reply_data;
     logic is_return, return_done;
@@ -128,14 +138,19 @@ module node_biu #(
     assign return_done = (is_return && !with_data) || (rx == RETURN_IN && rx_index == rx_len);
     assign front = (|queued) ? requests[head] : '0;
 
+    assign cmd_bcast = !SRC_UNICAST_ONLY && cmd_op == BCAST;
+    assign cmd_sync = !SRC_UNICAST_ONLY && cmd_op == SET_TIME;
+    assign next_leg = !SRC_UNICAST_ONLY && source == NEXT_LEG;
+    assign wait_sync = !SRC_UNICAST_ONLY && source == WAIT_SYNC;
+
     always_comb begin
         cmd_error = OK;
-        if (cmd_op > SET_TIME ||
+        if (cmd_op > (SRC_UNICAST_ONLY ? WRITE : SET_TIME) ||
             (cmd_op <= WRITE && (cmd_dst >= LIMIT || cmd_dst == SELF)) ||
             (cmd_op >= BCAST && cmd_dst != ALL) ||
-            (cmd_op == SET_TIME && cmd_len != 0))
+            (cmd_sync && cmd_len != 0))
             cmd_error = FORMAT;
-        else if (cmd_op != SET_TIME && bad_range(cmd_addr, cmd_len, cmd_op))
+        else if (!cmd_sync && bad_range(cmd_addr, cmd_len, cmd_op))
             cmd_error = ADDRESS;
     end
 
@@ -156,7 +171,7 @@ module node_biu #(
     // Transit packets and locally consumed packets share one framing check.
     // An unclaimed write can wrap before we finish sending its DATA or TOKEN.
     always_comb begin
-        if (source == WAIT_SYNC)
+        if (wait_sync)
             bad_frame = ring_in != 0 && (incoming.kind != SYNC || incoming.src != SELF);
         else if (rx != HEADER)
             bad_frame = ring_in[47:32] != {DATA, rx_index, 10'b0} ||
@@ -180,20 +195,20 @@ module node_biu #(
     // A stalled client blocks only its own command slot. A pending reply
     // competes with either a new command or the next broadcast leg.
     assign token_here = rst_n && !link_fault && tx == RELAY && rx == HEADER &&
-                        source != WAIT_SYNC && ring_in == PERMIT;
+                        !wait_sync && ring_in == PERMIT;
     assign cmd_ready = token_here && source == AVAILABLE && !(prefer_reply && executor == REPLY);
     assign accept = cmd_ready && cmd_valid;
-    assign send_leg = token_here && source == NEXT_LEG && !(prefer_reply && executor == REPLY);
+    assign send_leg = token_here && next_leg && !(prefer_reply && executor == REPLY);
     assign send_reply = token_here && executor == REPLY && !accept && !send_leg;
-    assign launch = source == NEXT_LEG ? outstanding :
-                    {cmd_op == BCAST ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
+    assign launch = next_leg ? outstanding :
+                    {cmd_bcast ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
     assign rsp_valid = source == COMPLETE;
 
     // Closing the return window never retires a request.
     always_ff @(posedge clk) begin
         if (!rst_n) return_age <= '0;
         else if (running) begin
-            if (send_leg || (accept && cmd_error == OK && cmd_op != SET_TIME))
+            if (send_leg || (accept && cmd_error == OK && !cmd_sync))
                 return_age <= 6'd1;
             else if (ring_in == 0 && return_age != 0 && return_age < LIMIT - 6'd1)
                 return_age <= return_age + 6'd1;
@@ -214,9 +229,9 @@ module node_biu #(
             AVAILABLE: if (accept) begin
                 rsp_rdata <= '0;
                 rsp_status <= cmd_error;
-                broadcast <= cmd_op == BCAST;
+                broadcast <= cmd_bcast;
                 if (cmd_error != OK) source <= COMPLETE;
-                else if (cmd_op == SET_TIME) source <= WAIT_SYNC;
+                else if (cmd_sync) source <= WAIT_SYNC;
                 else begin
                     outstanding <= launch;
                     if (launch.wr) write_words <= cmd_wdata;
@@ -227,7 +242,7 @@ module node_biu #(
             WAIT_RSP: if (is_response || return_done) begin
                 if (return_done) rsp_status <= ADDRESS;
                 else if (incoming.status != OK) rsp_status <= incoming.status;
-                if (broadcast && successor(outstanding.peer) != SELF) begin
+                if (!SRC_UNICAST_ONLY && broadcast && successor(outstanding.peer) != SELF) begin
                     outstanding.peer <= successor(outstanding.peer);
                     source <= NEXT_LEG;
                 end else if (return_done || !with_data) source <= COMPLETE;
@@ -267,7 +282,9 @@ module node_biu #(
                     else rx <= TRANSIT;
                 end
             end else begin
-                if (rx == WRITE_IN) payload[tail][rx_index] <= ring_in[31:0];
+                // Drain every DATA flit even for a Memory write that will be denied.
+                if (rx == WRITE_IN && (!CSR_ONLY_TARGET || rx_index == 3'd0))
+                    payload[tail][target_index(rx_index)] <= ring_in[31:0];
                 if (rx_index == rx_len) rx <= HEADER;
                 else rx_index <= rx_index + 3'd1;
             end
@@ -285,15 +302,16 @@ module node_biu #(
     localparam logic [WAIT_W-1:0] LAST_WAIT = WAIT_W'(DEV_TIMEOUT_CYCLES - 1);
     logic [WAIT_W-1:0] wait_count;
     logic mem_quarantined;
-    logic is_reg, permitted, issue;
+    logic is_reg, permitted, issue, last_exec_word;
     assign mem_sel = front.addr[24:12];
     assign is_reg = mem_sel == 0;
     assign mem_addr = front.addr[11:0] + {9'b0, exec_index};
     assign bmi_addr_node = mem_addr;
-    assign mem_wr_data = front.wr ? payload[head][exec_index] : '0;
+    assign mem_wr_data = front.wr ? payload[head][target_index(exec_index)] : '0;
     assign bmi_wr_data_node = mem_wr_data;
     assign permitted = is_reg ? (front.wr ? vld_reg_wr_addr : vld_reg_addr)
-                              : (front.wr ? vld_mem_wr_addr : vld_mem_addr);
+                              : !CSR_ONLY_TARGET && (front.wr ? vld_mem_wr_addr : vld_mem_addr);
+    assign last_exec_word = CSR_ONLY_TARGET || exec_index == front.len;
     assign issue = running && executor == ACCESS;
     assign bmi_rd_node = issue && is_reg && !front.wr;
     assign bmi_wr_node = issue && is_reg && front.wr;
@@ -313,7 +331,7 @@ module node_biu #(
                 if (!permitted) begin
                     reply_status <= ADDRESS;
                     executor <= REPLY;
-                end else if (exec_index == front.len) begin
+                end else if (last_exec_word) begin
                     exec_index <= '0;
                     if (!is_reg && mem_quarantined) begin
                         reply_status <= DEVICE;
@@ -327,8 +345,9 @@ module node_biu #(
                     reply_status <= DEVICE;
                     executor <= REPLY;
                 end else begin
-                    if (!front.wr) read_words[exec_index] <= is_reg ? bmi_rd_data_node : mem_rd_data;
-                    if (exec_index == front.len) executor <= REPLY;
+                    if (!front.wr)
+                        read_words[target_index(exec_index)] <= is_reg ? bmi_rd_data_node : mem_rd_data;
+                    if (last_exec_word) executor <= REPLY;
                     else exec_index <= exec_index + 3'd1;
                 end
             end else if (DEV_TIMEOUT_CYCLES != 0 && wait_count == LAST_WAIT) begin
@@ -368,7 +387,7 @@ module node_biu #(
                     end else if (accept || send_leg) begin
                         prefer_reply <= 1'b1;
                         if (accept && cmd_error != OK) ring_out <= PERMIT;
-                        else if (accept && cmd_op == SET_TIME) begin
+                        else if (accept && cmd_sync) begin
                             time_ticks <= cmd_wdata[38:0];
                             ring_out <= encode({SYNC, SELF, cmd_wdata[38:0] + 39'd1});
                         end else begin
@@ -377,7 +396,7 @@ module node_biu #(
                             tx <= launch.wr ? WRITE_OUT : RELEASE_TOKEN;
                         end
                     end else if (rx == HEADER && incoming.kind == SYNC) begin
-                        if (source == WAIT_SYNC) ring_out <= PERMIT;
+                        if (wait_sync) ring_out <= PERMIT;
                         else begin
                             time_ticks <= ring_in[38:0];
                             ring_out <= encode({SYNC, incoming.src, ring_in[38:0] + 39'd1});
@@ -391,7 +410,7 @@ module node_biu #(
                     else tx_index <= tx_index + 3'd1;
                 end
                 READ_OUT: begin
-                    ring_out <= encode({DATA, tx_index, 10'b0, read_words[tx_index]});
+                    ring_out <= encode({DATA, tx_index, 10'b0, read_words[target_index(tx_index)]});
                     if (tx_index == front.len) tx <= RELEASE_TOKEN;
                     else tx_index <= tx_index + 3'd1;
                 end
@@ -411,6 +430,12 @@ module node_biu #(
         if (dequeue) assert (queued[NODE_W'(front.peer)]);
         if (executor != CHECK) assert (|queued);
         if (token_here) assert (!bad_frame);
+        if (CSR_ONLY_TARGET) begin
+            assert (exec_index == 0 && !bmi_rd && !bmi_wr);
+            if (executor == ACCESS) assert (is_reg && front.len == 0);
+            if (tx == READ_OUT) assert (tx_index == 0 && front.len == 0);
+        end
+        if (SRC_UNICAST_ONLY) assert (!broadcast && source != NEXT_LEG && source != WAIT_SYNC);
         if (mem_quarantined) assert (!(bmi_rd || bmi_wr));
         if (is_return || rx == RETURN_IN) assert (!enqueue && source == WAIT_RSP);
         assert ($onehot0({send_reply, send_leg, accept}));

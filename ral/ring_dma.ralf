@@ -1,0 +1,86 @@
+block dma_channel {
+    bytes 4;
+    endian little;
+    register CTRL @0x00 {
+        bytes 4;
+        field START @0 { bits 1; access wo; reset 0; }
+        field LIST @1 { bits 1; access wo; reset 0; }
+    }
+    register STATUS @0x04 {
+        bytes 4;
+        field BUSY @0 { bits 1; access ro; reset 0; volatile 1; }
+        field DONE @1 { bits 1; access ro; reset 0; volatile 1; }
+        field ERROR @2 { bits 1; access ro; reset 0; volatile 1; }
+    }
+    register DDR_LO @0x08 {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register DDR_HI @0x0c {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register NODE @0x10 {
+        bytes 4;
+        field VALUE @0 { bits 6; access rw; reset 0; }
+    }
+    register RING_WORD @0x14 {
+        bytes 4;
+        field VALUE @0 { bits 25; access rw; reset 0; }
+    }
+    register LENGTH_BYTES @0x18 {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register PROGRESS @0x1c {
+        bytes 4;
+        field VALUE @0 { bits 32; access ro; reset 0; volatile 1; }
+    }
+    register ERR_CODE @0x20 {
+        bytes 4;
+        field VALUE @0 { bits 3; access ro; reset 0; volatile 1; }
+    }
+    register IRQ_EN @0x24 {
+        bytes 4;
+        field ENABLE @0 { bits 1; access rw; reset 0; }
+    }
+    register IRQ_STATUS @0x28 {
+        bytes 4;
+        field PENDING @0 { bits 1; access w1c; reset 0; volatile 1; }
+    }
+    register DESC_LO @0x2c {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register DESC_HI @0x30 {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register DESC_COUNT @0x34 {
+        bytes 4;
+        field VALUE @0 { bits 32; access rw; reset 0; }
+    }
+    register INDEX @0x38 {
+        bytes 4;
+        field VALUE @0 { bits 16; access ro; reset 0; volatile 1; }
+    }
+    register ERR_DDR_LO @0x3c {
+        bytes 4;
+        field VALUE @0 { bits 32; access ro; reset 0; volatile 1; }
+    }
+    register ERR_DDR_HI @0x40 {
+        bytes 4;
+        field VALUE @0 { bits 32; access ro; reset 0; volatile 1; }
+    }
+    register ERR_RING_WORD @0x44 {
+        bytes 4;
+        field VALUE @0 { bits 25; access ro; reset 0; volatile 1; }
+    }
+}
+
+system ring_dma {
+    bytes 4;
+    endian little;
+    block dma_channel=DMA_IN @0x08000000;
+    block dma_channel=DMA_OUT @0x10000000;
+}
