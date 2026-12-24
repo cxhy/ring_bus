@@ -1,0 +1,37 @@
+PASS seed=1 words=1183
+PASS seed=184 words=1183
+PASS seed=2026 words=1179
+PASS seed=42 words=1150
+PASS seed=65535 words=1114
+1 cycles 13658 samples after dropping repeats 731
+184 cycles 13448 samples after dropping repeats 740
+2026 cycles 13560 samples after dropping repeats 742
+42 cycles 13313 samples after dropping repeats 740
+65535 cycles 13074 samples after dropping repeats 741
+base fanout clk 3445 [(('$_SDFFE_PN0P_', 'C'), 2107), (('$_DFFE_PP_', 'C'), 964)]
+base fanout rst_n 2153 [(('$_SDFFE_PN0P_', 'R'), 2107), (('$_SDFF_PN0_', 'R'), 24)]
+base fanout 6046 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+base fanout 6052 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+base fanout core.dma_out.dma_node.source 266 [(('$_MUX_', 'S'), 258), (('$_AND_', 'B'), 6)]
+base fanout 10084 264 [(('$_MUX_', 'S'), 264)]
+base fanout 10134 264 [(('$_MUX_', 'S'), 264)]
+base fanout 3168 256 [(('$_DFFE_PP_', 'E'), 256)]
+base cone gates 320 transitions [19857, 20593, 20797, 20380, 20278] total 101905
+min4 fanout clk 3445 [(('$_SDFFE_PN0P_', 'C'), 2107), (('$_DFFE_PP_', 'C'), 964)]
+min4 fanout rst_n 2153 [(('$_SDFFE_PN0P_', 'R'), 2107), (('$_SDFF_PN0_', 'R'), 24)]
+min4 fanout 5973 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+min4 fanout 5979 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+min4 fanout core.dma_out.dma_node.source 266 [(('$_MUX_', 'S'), 258), (('$_AND_', 'B'), 6)]
+min4 fanout 9571 264 [(('$_MUX_', 'S'), 264)]
+min4 fanout 9618 264 [(('$_MUX_', 'S'), 264)]
+min4 fanout 3168 256 [(('$_DFFE_PP_', 'E'), 256)]
+min4 cone gates 113 transitions [4468, 4755, 4689, 4697, 4772] total 23381
+parallel fanout clk 3445 [(('$_SDFFE_PN0P_', 'C'), 2107), (('$_DFFE_PP_', 'C'), 964)]
+parallel fanout rst_n 2153 [(('$_SDFFE_PN0P_', 'R'), 2107), (('$_SDFF_PN0_', 'R'), 24)]
+parallel fanout 5972 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+parallel fanout 5978 330 [(('$_MUX_', 'S'), 328), (('$_NOT_', 'A'), 1)]
+parallel fanout core.dma_out.dma_node.source 266 [(('$_MUX_', 'S'), 258), (('$_AND_', 'B'), 6)]
+parallel fanout 9594 264 [(('$_MUX_', 'S'), 264)]
+parallel fanout 9644 264 [(('$_MUX_', 'S'), 264)]
+parallel fanout 3168 256 [(('$_DFFE_PP_', 'E'), 256)]
+parallel cone gates 138 transitions [5864, 6339, 6274, 6250, 6332] total 31059

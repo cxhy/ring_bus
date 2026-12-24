@@ -94,5 +94,5 @@ A 组讨论跨模块、跨协议的设计取舍。
 ## 依据与后续维护
 
 - 讨论稿可用 `git show 72af753:hardware-knowledge/design-principles.md` 回查。各条目的 `source` 标出讨论稿行号与工单。`rationale.md` 保留判断依据、正反例和相关参考资料。
-- pstack 的 [PR #114](https://github.com/cursor/plugins/pull/114) 记录了合并重复原则的理由，[PR #147](https://github.com/cursor/plugins/pull/147) 对比了在编码和评审时提供原则的效果，[PR #633](https://github.com/cursor/plugins/pull/633) 比较了原文、改写和无原则三种条件。试点评估方法见[本地 Eval](../.agents/skills/poteto-mode/playbooks/eval.md)。
+- pstack 的 [PR #114](https://github.com/cursor/plugins/pull/114) 记录了合并重复原则的理由，[PR #147](https://github.com/cursor/plugins/pull/147) 对比了在编码和评审时提供原则的效果，[PR #633](https://github.com/cursor/plugins/pull/633) 比较了原文、改写和无原则三种条件。按[安装说明](../docs/pstack.md)恢复 pstack 后，在 `.agents/skills/poteto-mode/playbooks/eval.md` 查阅试点评估方法。
 - 补充证据或调整条文时，使用[维护指南](README.md#新建候选或补充案例)。同一判断优先补充原条目的案例，避免重复维护。

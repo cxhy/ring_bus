@@ -1,0 +1,125 @@
+cc4eb6e
+6ff40ac7df023c49a59bcb1807f4a47479c641f01c2a9c8d9dcd970c94381c2d rtl/axi_dma/axi_ring_channel.sv
+DFF=3445 combinational=18021 mux=6388 cells=21466 levels=48
+0: \core.dma_out.remaining [6] ff: \core.dma_out.block_words [3] (via $auto$ff.cc:337:slice$26668)
+fe38cd57e2bc465e5c193927cca7c8fe001801a2
+0291e0c788edc60c7bf44c199195304506061fb7538e01418c05e900e84806c4 rtl/axi_dma/axi_ring_channel.sv
+DFF=3445 combinational=17713 mux=6404 cells=21158 levels=46
+0: \core.dma_in.dma_node.ring_out [27] ff: \core.dma_out.pending (via $auto$ff.cc:337:slice$26935)
+
+Independent package
+a774d6f52a12fafdfe01d74f13550171902d57a3bc110388cdf7b944f94c321d ring_bus-fe38cd57e2bc.tar.gz
+PASS DMA direct/list, ownership, windows, cache order, diagnostics and quarantine
+PASS 6912 simultaneous read/write pairs, 1..8 beats, bounds, overflow, stalls
+PASS missing node_biu.sv detected
+PASS target=4 cycles=3278 accesses=171 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=3 cycles=3278 accesses=171 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=62 cycles=3278 accesses=171 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS pending R and B each kept in reset for 256 clocks, then canceled
+PASS target=4 cycles=5255 accesses=246 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS third word failed, two committed, progress=0, snapshot before W1C
+PASS target=4 cycles=3695 accesses=192 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=4 cycles=3240 accesses=169 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS CPU aperture, denied both descriptor sources and payloads, no DDR handshakes
+PASS target=4 cycles=4522 accesses=230 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=4 cycles=3278 accesses=171 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS truncated read hit missing node 30, SLVERR with zero data
+PASS detected stale DDR_LO offset and restored clean run
+PASS invalid-3-4 preflight rejected, lint accepted, simulation rejected
+PASS invalid-5-17 preflight rejected, lint accepted, simulation rejected
+PASS invalid-64-4 preflight rejected, lint failed on warnings
+PASS invalid-5-0 preflight rejected, lint failed on warnings
+PASS reset stale acknowledgement, three long stalls and reset re-entry
+PASS identical archives, drift control and clean extraction
+PASS four-state acknowledgement holds each wait
+
+Combinational SAT, sequential equivalence, Z3, FSM and branch proofs
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+Reference RTL: cc4eb6e8563d12ebd4840c25b3082b40f7dac617
+SAT solving finished - model found:
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+unsat
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+SAT solving finished - model found:
+SAT solving finished - model found:
+SAT solving finished - model found:
+PASS 57 DUT arcs unreachable, IN and OUT IDLE -> PLAN witnessed
+PASS branch predicates for 117 vectors, plus 2 under the RLAST contract
+PASS both fifth descriptor beats witnessed after missing RLAST
+
+Verilator
+AXI4 ID_WIDTH=1,4,16 each seeds 1..128; synthesized ID_WIDTH=4 seeds 1..5
+DMA seeds 1..256, maximum lists seed 184; synthesized seeds 184..188
+PASS AXI4 standalone pairs=5120, AW/W stalls and half-write reset
+PASS AXI4 example, register 42, burst 10/20, DMA IN 99
+PASS 36 RALF registers, AXI4 vs backdoor, IRQ W1C, busy and reset protection
+PASS scoreboard detected WRAP address mutation
+PASS AXI4, dual DMA, RALF and backdoor
+PASS simultaneous lists entries per channel=65535
+PASS host detected corrupted DMA OUT data
+PASS simultaneous completion and W1C exercised
+PASS reader assertions and witness
+PASS writer assertions and witness
+PASS AXI DMA regression
+PASS global edges=21
+PASS local edges=279
+PASS read_clean edges=345
+PASS read_stale edges=345
+PASS write_clean edges=349
+PASS write_stale edges=349
+PASS normal edges=435
+PASS drain_error edges=197
+PASS stall edges=494
+PASS drop edges=451
+PASS parity edges=433
+PASS partial edges=219
+PASS slow edges=494
+PASS nested edges=474
+PASS independent edges=226
+PASS list edges=197
+PASS normal edges=435
+PASS timeout edges=651
+PASS nested_timeout edges=226
+PASS independent edges=226
+
+Expected assertion failures
+early axi_ring_reader.sv:65
+missing axi_ring_reader.sv:65
+short axi_ring_reader.sv:65
+PASS 240 paired samples
+8ed3f9c34f53b95cd40130757acef3388309cf2e258f6cbd34b8c17302034a2b loads.csv 240 lines
+8af1aab0c04e9136820f0025bd0f921903db2a13718465b7e56f098379d51925 prefix.txt 15 lines
+
+UVMF pins
+prepins T=0 and 1024, seeds 1 184 2026 42 65535
+pins T=0 and 1024, seeds 1 184 2026 42 65535
+PASS 5 seeds, 11 scoreboards, completion times, stalls and coverage reports
+PASS 5 seeds, 11 scoreboards, completion times, stalls and coverage reports
+before pins0.log
+PASS 529/648 hit, all 119 missing vectors matched
+before pins1024.log
+PASS 529/648 hit, all 119 missing vectors matched
+after pins0.log
+PASS 537/656 hit, all 119 missing vectors matched
+after pins1024.log
+PASS 537/656 hit, all 119 missing vectors matched
+PASS DDR_PREFIX same=4 W_first=8 reset_prefix=2 reset_unpaired=1 AW_first=1
+PASS detected WDATA
+PASS detected early_completion
+PASS detected swapped_strobes
+PASS detected sync_hop
+PASS detected ignored_bid
+PASS detected ignored_parity
+
+SVT
+Run stopped before DUT traffic. No functional pass.

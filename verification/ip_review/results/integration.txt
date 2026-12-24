@@ -1,0 +1,10 @@
+PASS missing node_biu.sv detected
+PASS target=4 cycles=2976 accesses=153 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=3 cycles=2976 accesses=153 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS target=62 cycles=2976 accesses=153 csr_reset=36 DMA_IN=32 DMA_OUT=32 IRQ_W1C=2
+PASS truncated read hit missing node 30, SLVERR with zero data
+PASS detected stale DDR_LO offset and restored clean run
+PASS invalid-3-4 preflight rejected, lint accepted, simulation rejected
+PASS invalid-5-17 preflight rejected, lint accepted, simulation rejected
+PASS invalid-64-4 preflight rejected, lint failed on warnings
+PASS invalid-5-0 preflight rejected, lint failed on warnings

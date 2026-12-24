@@ -1,0 +1,158 @@
+diff --git a/rtl/axi_dma/axi_ring_channel.sv b/rtl/axi_dma/axi_ring_channel.sv
+index 5b2c3b3..1e20ddc 100644
+--- a/rtl/axi_dma/axi_ring_channel.sv
++++ b/rtl/axi_dma/axi_ring_channel.sv
+@@ -123 +123,2 @@ module axi_ring_channel #(
+-    logic [3:0] ddr_limit, ring_limit, by_length, by_page;
++    logic [10:0] ddr_room;
++    logic [12:0] ring_room;
+@@ -143,5 +144,7 @@ module axi_ring_channel #(
+-    assign by_length = |remaining[31:5] ? 4'd8 : {1'b0, remaining[4:2]};
+-    assign ddr_limit = &ddr[11:5] ? 4'd8 - {1'b0, ddr[4:2]} : 4'd8;
+-    assign ring_limit = &ring_word[11:3] ? 4'd8 - {1'b0, ring_word[2:0]} : 4'd8;
+-    assign by_page = ddr_limit < ring_limit ? ddr_limit : ring_limit;
+-    assign planned_words = by_length < by_page ? by_length : by_page;
++    assign ddr_room = 11'd1024 - {1'b0, ddr[11:2]};
++    assign ring_room = 13'd4096 - {1'b0, ring_word[11:0]};
++    always_comb begin
++        planned_words = remaining >= 32'd32 ? 4'd8 : {1'b0, remaining[4:2]};
++        if (ddr_room < {7'b0, planned_words}) planned_words = ddr_room[3:0];
++        if (ring_room < {9'b0, planned_words}) planned_words = ring_room[3:0];
++    end
+@@ -153,2 +156,2 @@ module axi_ring_channel #(
+-    assign read_req = state == FETCH || (!OUT && state == LOAD);
+-    assign store_req = OUT && state == STORE;
++    assign read_req = state == FETCH || state == LOAD;
++    assign store_req = state == STORE;
+@@ -178 +181 @@ module axi_ring_channel #(
+-            LOAD: if (!OUT && read_beat && read_last) begin
++            LOAD: if (read_beat && read_last) begin
+@@ -188 +191 @@ module axi_ring_channel #(
+-            STORE: if (OUT && store_done) begin
++            STORE: if (store_done) begin
+@@ -274,4 +277 @@ module axi_ring_channel #(
+-    node_biu #(
+-        .NODES(NODES), .ID(OUT ? 2 : 1),
+-        .SRC_UNICAST_ONLY(1'b1), .CSR_ONLY_TARGET(1'b1)
+-    ) dma_node (
++    node_biu #(.NODES(NODES), .ID(OUT ? 2 : 1)) dma_node (
+@@ -292,5 +291,0 @@ module axi_ring_channel #(
+-    logic [10:0] ddr_room;
+-    logic [12:0] ring_room;
+-    assign ddr_room = 11'd1024 - {1'b0, ddr[11:2]};
+-    assign ring_room = 13'd4096 - {1'b0, ring_word[11:0]};
+-
+diff --git a/rtl/axi_dma/axi_ring_cpu.sv b/rtl/axi_dma/axi_ring_cpu.sv
+index 5e07976..e1350e2 100644
+--- a/rtl/axi_dma/axi_ring_cpu.sv
++++ b/rtl/axi_dma/axi_ring_cpu.sv
+@@ -131 +131 @@ module axi_ring_cpu #(
+-    node_biu #(.NODES(NODES), .ID(0), .SRC_UNICAST_ONLY(1'b1)) cpu_node (
++    node_biu #(.NODES(NODES), .ID(0)) cpu_node (
+diff --git a/rtl/node_biu.sv b/rtl/node_biu.sv
+index bf1da22..149e324 100644
+--- a/rtl/node_biu.sv
++++ b/rtl/node_biu.sv
+@@ -5,4 +5 @@ module node_biu #(
+-    parameter int DEV_TIMEOUT_CYCLES = 0,
+-    // Local commands and local targets are independent of transit traffic.
+-    parameter bit SRC_UNICAST_ONLY = 1'b0,
+-    parameter bit CSR_ONLY_TARGET = 1'b0
++    parameter int DEV_TIMEOUT_CYCLES = 0
+@@ -102 +98,0 @@ module node_biu #(
+-    localparam int TARGET_WORDS = CSR_ONLY_TARGET ? 1 : 8;
+@@ -110,4 +105,0 @@ module node_biu #(
+-    function automatic logic [31:0] target_index(input logic [2:0] index);
+-        return CSR_ONLY_TARGET ? 32'd0 : 32'(index);
+-    endfunction
+-
+@@ -116 +108 @@ module node_biu #(
+-    logic [31:0] payload [DEPTH][TARGET_WORDS];
++    logic [31:0] payload [DEPTH][8];
+@@ -119,2 +111 @@ module node_biu #(
+-    logic [7:0][31:0] write_words;
+-    logic [TARGET_WORDS-1:0][31:0] read_words;
++    logic [7:0][31:0] write_words, read_words;
+@@ -124 +114,0 @@ module node_biu #(
+-    logic cmd_bcast, cmd_sync, next_leg, wait_sync;
+@@ -141,5 +130,0 @@ module node_biu #(
+-    assign cmd_bcast = !SRC_UNICAST_ONLY && cmd_op == BCAST;
+-    assign cmd_sync = !SRC_UNICAST_ONLY && cmd_op == SET_TIME;
+-    assign next_leg = !SRC_UNICAST_ONLY && source == NEXT_LEG;
+-    assign wait_sync = !SRC_UNICAST_ONLY && source == WAIT_SYNC;
+-
+@@ -148 +133 @@ module node_biu #(
+-        if (cmd_op > (SRC_UNICAST_ONLY ? WRITE : SET_TIME) ||
++        if (cmd_op > SET_TIME ||
+@@ -151 +136 @@ module node_biu #(
+-            (cmd_sync && cmd_len != 0))
++            (cmd_op == SET_TIME && cmd_len != 0))
+@@ -153 +138 @@ module node_biu #(
+-        else if (!cmd_sync && bad_range(cmd_addr, cmd_len, cmd_op))
++        else if (cmd_op != SET_TIME && bad_range(cmd_addr, cmd_len, cmd_op))
+@@ -174 +159 @@ module node_biu #(
+-        if (wait_sync)
++        if (source == WAIT_SYNC)
+@@ -198 +183 @@ module node_biu #(
+-                        !wait_sync && ring_in == PERMIT;
++                        source != WAIT_SYNC && ring_in == PERMIT;
+@@ -201 +186 @@ module node_biu #(
+-    assign send_leg = token_here && next_leg && !(prefer_reply && executor == REPLY);
++    assign send_leg = token_here && source == NEXT_LEG && !(prefer_reply && executor == REPLY);
+@@ -203,2 +188,2 @@ module node_biu #(
+-    assign launch = next_leg ? outstanding :
+-                    {cmd_bcast ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
++    assign launch = source == NEXT_LEG ? outstanding :
++                    {cmd_op == BCAST ? successor(SELF) : cmd_dst, cmd_op != READ, cmd_len, cmd_addr};
+@@ -211 +196 @@ module node_biu #(
+-            if (send_leg || (accept && cmd_error == OK && !cmd_sync))
++            if (send_leg || (accept && cmd_error == OK && cmd_op != SET_TIME))
+@@ -232 +217 @@ module node_biu #(
+-                broadcast <= cmd_bcast;
++                broadcast <= cmd_op == BCAST;
+@@ -234 +219 @@ module node_biu #(
+-                else if (cmd_sync) source <= WAIT_SYNC;
++                else if (cmd_op == SET_TIME) source <= WAIT_SYNC;
+@@ -245 +230 @@ module node_biu #(
+-                if (!SRC_UNICAST_ONLY && broadcast && successor(outstanding.peer) != SELF) begin
++                if (broadcast && successor(outstanding.peer) != SELF) begin
+@@ -285,3 +270 @@ module node_biu #(
+-                // Drain every DATA flit even for a Memory write that will be denied.
+-                if (rx == WRITE_IN && (!CSR_ONLY_TARGET || rx_index == 3'd0))
+-                    payload[tail][target_index(rx_index)] <= ring_in[31:0];
++                if (rx == WRITE_IN) payload[tail][rx_index] <= ring_in[31:0];
+@@ -305 +288 @@ module node_biu #(
+-    logic is_reg, permitted, issue, last_exec_word;
++    logic is_reg, permitted, issue;
+@@ -310 +293 @@ module node_biu #(
+-    assign mem_wr_data = front.wr ? payload[head][target_index(exec_index)] : '0;
++    assign mem_wr_data = front.wr ? payload[head][exec_index] : '0;
+@@ -313,2 +296 @@ module node_biu #(
+-                              : !CSR_ONLY_TARGET && (front.wr ? vld_mem_wr_addr : vld_mem_addr);
+-    assign last_exec_word = CSR_ONLY_TARGET || exec_index == front.len;
++                              : (front.wr ? vld_mem_wr_addr : vld_mem_addr);
+@@ -334 +316 @@ module node_biu #(
+-                end else if (last_exec_word) begin
++                end else if (exec_index == front.len) begin
+@@ -348,3 +330,2 @@ module node_biu #(
+-                    if (!front.wr)
+-                        read_words[target_index(exec_index)] <= is_reg ? bmi_rd_data_node : mem_rd_data;
+-                    if (last_exec_word) executor <= REPLY;
++                    if (!front.wr) read_words[exec_index] <= is_reg ? bmi_rd_data_node : mem_rd_data;
++                    if (exec_index == front.len) executor <= REPLY;
+@@ -390 +371 @@ module node_biu #(
+-                        else if (accept && cmd_sync) begin
++                        else if (accept && cmd_op == SET_TIME) begin
+@@ -399 +380 @@ module node_biu #(
+-                        if (wait_sync) ring_out <= PERMIT;
++                        if (source == WAIT_SYNC) ring_out <= PERMIT;
+@@ -413 +394 @@ module node_biu #(
+-                    ring_out <= encode({DATA, tx_index, 10'b0, read_words[target_index(tx_index)]});
++                    ring_out <= encode({DATA, tx_index, 10'b0, read_words[tx_index]});
+@@ -433,6 +413,0 @@ module node_biu #(
+-        if (CSR_ONLY_TARGET) begin
+-            assert (exec_index == 0 && !bmi_rd && !bmi_wr);
+-            if (executor == ACCESS) assert (is_reg && front.len == 0);
+-            if (tx == READ_OUT) assert (tx_index == 0 && front.len == 0);
+-        end
+-        if (SRC_UNICAST_ONLY) assert (!broadcast && source != NEXT_LEG && source != WAIT_SYNC);

@@ -1,0 +1,23 @@
+{
+  "NODES": 5,
+  "ID_WIDTH": 4,
+  "cpu_addr_bits": 33,
+  "cpu_base": "0x800000000",
+  "m0": ["0x100000000", "0x2ffffffff"],
+  "m1": ["0x100000000", "0x2ffffffff"],
+  "devices": [
+    {"id": 4, "DEV_TIMEOUT_CYCLES": 0}
+  ],
+  "waits_for": {
+    "ack.4": [],
+    "fabric.cpu": [],
+    "fabric.m0": [],
+    "fabric.m1": [],
+    "ddr.r": [],
+    "ddr.b": [],
+    "clear.cpu": [],
+    "clear.m0": [],
+    "clear.m1": [],
+    "clear.device.4": []
+  }
+}

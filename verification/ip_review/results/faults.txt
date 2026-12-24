@@ -1,0 +1,465 @@
+[checked/diagnose_early first_rc=1 diagnostic_rc=3]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=1 resp=0
+[354000] %Error: axi_ring_reader.sv:65: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:65: Verilog $stop, ignored due to +verilator+error+limit
+366 write word=1000 data=fa000000 rsp=0
+367 write word=1001 data=ba000001 rsp=0
+368 write word=1002 data=ba000002 rsp=0
+369 write word=1003 data=ba000003 rsp=0
+373 IRQ
+431 status=2 progress=16 code=0
+VIOLATION early edges=431
+
+[checked/diagnose_missing first_rc=1 diagnostic_rc=3]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=0 resp=0
+355 R data=fa000001 last=0 resp=0
+356 R data=fa000002 last=0 resp=0
+357 R data=fa000003 last=0 resp=0
+[357000] %Error: axi_ring_reader.sv:65: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:65: Verilog $stop, ignored due to +verilator+error+limit
+358..613 no IRQ or link fault
+632 R data=deadcafe last=1 resp=0
+[632000] %Error: axi_ring_reader.sv:65: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+645 write word=1000 data=fa000000 rsp=0
+646 write word=1001 data=fa000001 rsp=0
+647 write word=1002 data=fa000002 rsp=0
+648 write word=1003 data=fa000003 rsp=0
+652 IRQ
+710 status=2 progress=16 code=0
+VIOLATION missing edges=710
+
+[checked/diagnose_short first_rc=1 diagnostic_rc=3]
+1 reset
+118 AR accepted
+119 R data=20000 last=0 resp=0
+120 R data=0 last=0 resp=0
+121 R data=6001000 last=1 resp=0
+[121000] %Error: axi_ring_reader.sv:65: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:65: Verilog $stop, ignored due to +verilator+error+limit
+124 AR accepted
+125 R data=fa000000 last=0 resp=0
+126 R data=fa000001 last=0 resp=0
+127 R data=fa000002 last=0 resp=0
+128 R data=fa000003 last=1 resp=0
+143 write word=1000 data=fa000000 rsp=0
+144 write word=1001 data=fa000001 rsp=0
+145 write word=1002 data=fa000002 rsp=0
+146 write word=1003 data=fa000003 rsp=0
+150 IRQ
+208 status=2 progress=16 code=0
+VIOLATION short edges=208
+
+[checked/drain_error]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=2
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+141 IRQ
+197 status=4 progress=0 code=3
+PASS drain_error edges=197
+
+[checked/drop]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154 write word=1000 data=fa000000 rsp=0
+155 write word=1001 data=fa000001 rsp=0
+156 write word=1002 data=fa000002 rsp=0
+157 write word=1003 data=fa000003 rsp=0
+159 return=1618258004000 xor=1618258004000
+160..415 no IRQ or link fault
+434 reset
+PASS drop edges=451
+
+[checked/global]
+1 reset
+4 reset
+21 CPU read complete
+PASS global edges=21
+
+[checked/list]
+1 reset
+118 AR accepted
+119 R data=20000 last=0 resp=0
+120 R data=0 last=0 resp=0
+121 R data=6001000 last=0 resp=0
+122 R data=4 last=1 resp=0
+125 AR accepted
+126 R data=fa000000 last=1 resp=0
+133 write word=1000 data=fa000000 rsp=0
+139 IRQ
+197 status=2 progress=4 code=0
+PASS list edges=197
+
+[checked/local]
+1 reset
+4 target-only reset on TOKEN
+6..261 no token, no CPU data, no fault
+262 reset
+279 CPU read complete
+PASS local edges=279
+
+[checked/nested]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154 memory waiting
+154 CPU request sampled at target
+402 external ACK override
+402 write word=1000 data=fa000000 rsp=0
+403 write word=1001 data=fa000001 rsp=0
+404 write word=1002 data=fa000002 rsp=0
+405 write word=1003 data=fa000003 rsp=0
+410 IRQ
+417 CPU read complete
+474 status=2 progress=16 code=0
+PASS nested edges=474
+
+[checked/normal]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=0 resp=0
+355 R data=fa000001 last=0 resp=0
+356 R data=fa000002 last=0 resp=0
+357 R data=fa000003 last=1 resp=0
+370 write word=1000 data=fa000000 rsp=0
+371 write word=1001 data=fa000001 rsp=0
+372 write word=1002 data=fa000002 rsp=0
+373 write word=1003 data=fa000003 rsp=0
+377 IRQ
+435 status=2 progress=16 code=0
+PASS normal edges=435
+
+[checked/parity]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154 write word=1000 data=fa000000 rsp=0
+155 write word=1001 data=fa000001 rsp=0
+156 write word=1002 data=fa000002 rsp=0
+157 write word=1003 data=fa000003 rsp=0
+159 return=1618258004000 xor=1000000000000
+415 sticky fault, no IRQ
+416 reset
+PASS parity edges=433
+
+[checked/partial]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154 write word=1000 data=fa000000 rsp=0
+155 write word=1001 data=fa000001 rsp=0
+156 write word=1002 data=fa000002 rsp=2
+161 IRQ
+219 status=4 progress=0 code=7
+PASS partial edges=219
+
+[checked/read_clean]
+1 reset
+137 AR accepted
+138 reset
+274 AR accepted
+275 R data=fa000000 last=1 resp=0
+281 write word=1000 data=fa000000 rsp=0
+287 IRQ
+345 status=2 progress=4 code=0
+PASS read_clean edges=345
+
+[checked/read_stale]
+1 reset
+137 AR accepted
+138 reset
+274 AR accepted
+275 R data=ba000000 last=1 resp=0
+281 write word=1000 data=ba000000 rsp=0
+287 IRQ
+345 status=2 progress=4 code=0
+PASS read_stale edges=345
+
+[checked/slow]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154..409 no IRQ or link fault
+429 write word=1000 data=fa000000 rsp=0
+430 write word=1001 data=fa000001 rsp=0
+431 write word=1002 data=fa000002 rsp=0
+432 write word=1003 data=fa000003 rsp=0
+436 IRQ
+494 status=2 progress=16 code=0
+PASS slow edges=494
+
+[checked/stall]
+1 reset
+137..392 no IRQ or link fault
+412 AR accepted
+413 R data=fa000000 last=0 resp=0
+414 R data=fa000001 last=0 resp=0
+415 R data=fa000002 last=0 resp=0
+416 R data=fa000003 last=1 resp=0
+429 write word=1000 data=fa000000 rsp=0
+430 write word=1001 data=fa000001 rsp=0
+431 write word=1002 data=fa000002 rsp=0
+432 write word=1003 data=fa000003 rsp=0
+436 IRQ
+494 status=2 progress=16 code=0
+PASS stall edges=494
+
+[checked/write_clean]
+1 reset
+145 AW/W accepted
+146 reset
+290 AW/W accepted
+291 B resp=2
+291 IRQ
+349 status=4 progress=0 code=3
+PASS write_clean edges=349
+
+[checked/write_stale]
+1 reset
+145 AW/W accepted
+146 reset
+290 AW/W accepted
+291 B resp=0
+291 IRQ
+349 status=2 progress=4 code=0
+PASS write_stale edges=349
+
+[timeout/nested_timeout]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154 memory waiting
+154 CPU request sampled at target
+161 CSR after timeout
+162 IRQ
+169 CPU read complete
+226 status=4 progress=0 code=7
+PASS nested_timeout edges=226
+
+[timeout/normal]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=0 resp=0
+355 R data=fa000001 last=0 resp=0
+356 R data=fa000002 last=0 resp=0
+357 R data=fa000003 last=1 resp=0
+370 write word=1000 data=fa000000 rsp=0
+371 write word=1001 data=fa000001 rsp=0
+372 write word=1002 data=fa000002 rsp=0
+373 write word=1003 data=fa000003 rsp=0
+377 IRQ
+435 status=2 progress=16 code=0
+PASS normal edges=435
+
+[timeout/timeout]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=0
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+154..157 target timeout
+161 IRQ
+219 status=4 progress=0 code=7
+353 AR accepted
+354 R data=fa000000 last=1 resp=0
+366 IRQ
+424 status=4 progress=0 code=7
+444 reset
+580 AR accepted
+581 R data=fa000000 last=1 resp=0
+587 write word=1000 data=fa000000 rsp=0
+593 IRQ
+651 status=2 progress=4 code=0
+PASS timeout edges=651
+
+[guarded/diagnose_reject_early first_rc=1 diagnostic_rc=3]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=1 resp=0
+[354000] %Error: axi_ring_reader.sv:66: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:66: Verilog $stop, ignored due to +verilator+error+limit
+354 IRQ
+409 status=4 progress=0 code=3
+VIOLATION reject_early edges=409
+
+[guarded/diagnose_reject_missing first_rc=1 diagnostic_rc=3]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=0 resp=0
+355 R data=fa000001 last=0 resp=0
+356 R data=fa000002 last=0 resp=0
+357 R data=fa000003 last=0 resp=0
+[357000] %Error: axi_ring_reader.sv:66: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:66: Verilog $stop, ignored due to +verilator+error+limit
+358..613 no IRQ or link fault
+632 R data=deadcafe last=1 resp=0
+[632000] %Error: axi_ring_reader.sv:66: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+632 IRQ
+688 status=4 progress=0 code=3
+VIOLATION reject_missing edges=688
+
+[guarded/diagnose_reject_short first_rc=1 diagnostic_rc=3]
+1 reset
+118 AR accepted
+119 R data=20000 last=0 resp=0
+120 R data=0 last=0 resp=0
+121 R data=6001000 last=1 resp=0
+[121000] %Error: axi_ring_reader.sv:66: Assertion failed in TOP.axi4_tb.dut.core.reader: 'assert' failed.
+-Info: rtl/axi_dma/axi_ring_reader.sv:66: Verilog $stop, ignored due to +verilator+error+limit
+121 IRQ
+178 status=4 progress=0 code=2
+VIOLATION reject_short edges=197
+
+[guarded/drain_error]
+1 reset
+137 AR accepted
+138 R data=fa000000 last=0 resp=0
+139 R data=fa000001 last=0 resp=2
+140 R data=fa000002 last=0 resp=0
+141 R data=fa000003 last=1 resp=0
+141 IRQ
+197 status=4 progress=0 code=3
+PASS drain_error edges=197
+
+[guarded/list]
+1 reset
+118 AR accepted
+119 R data=20000 last=0 resp=0
+120 R data=0 last=0 resp=0
+121 R data=6001000 last=0 resp=0
+122 R data=4 last=1 resp=0
+125 AR accepted
+126 R data=fa000000 last=1 resp=0
+133 write word=1000 data=fa000000 rsp=0
+139 IRQ
+197 status=2 progress=4 code=0
+PASS list edges=197
+
+[guarded/normal]
+1 reset
+137 AR accepted
+138 R data=ba000000 last=0 resp=0
+139 R data=ba000001 last=0 resp=0
+140 R data=ba000002 last=0 resp=0
+141 R data=ba000003 last=1 resp=0
+154 write word=1000 data=ba000000 rsp=0
+155 write word=1001 data=ba000001 rsp=0
+156 write word=1002 data=ba000002 rsp=0
+157 write word=1003 data=ba000003 rsp=0
+161 IRQ
+219 status=2 progress=16 code=0
+353 AR accepted
+354 R data=fa000000 last=0 resp=0
+355 R data=fa000001 last=0 resp=0
+356 R data=fa000002 last=0 resp=0
+357 R data=fa000003 last=1 resp=0
+370 write word=1000 data=fa000000 rsp=0
+371 write word=1001 data=fa000001 rsp=0
+372 write word=1002 data=fa000002 rsp=0
+373 write word=1003 data=fa000003 rsp=0
+377 IRQ
+435 status=2 progress=16 code=0
+PASS normal edges=435
+
+[guarded/read_stale]
+1 reset
+137 AR accepted
+138 reset
+274 AR accepted
+275 R data=ba000000 last=1 resp=0
+281 write word=1000 data=ba000000 rsp=0
+287 IRQ
+345 status=2 progress=4 code=0
+PASS read_stale edges=345

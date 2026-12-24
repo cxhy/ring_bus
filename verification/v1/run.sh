@@ -4,7 +4,7 @@ dir=$(cd "$(dirname "$0")" && pwd)
 cd "$dir/../.."
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-v=${VERILATOR:-/home/guodz/app/verilator/v5.052/bin/verilator}
+v=${VERILATOR:-verilator}
 "$v" --version
 "$v" --cc --exe --build -j 4 --assert --top-module ring_tb --Mdir "$build" \
     "${1:-prototypes/ring49/node_biu.sv}" "$dir/ring_tb.sv" "$dir/scoreboard.cpp" >"$build/build.log" || {

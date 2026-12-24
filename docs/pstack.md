@@ -1,10 +1,10 @@
 # ring_bus 的 Codex 本地试点
 
-本项目使用 [Michael Denyer 维护的 pstack-claude](https://github.com/michael-denyer/pstack-claude) 及其 [Codex 适配说明](../vendor/pstack/skills/poteto-mode/references/codex-tools.md)。试点使用项目内的技能和启动 Hook。保留软件设计原则，纯软件和 UVM 任务沿用各自流程。用户级插件安装与跨项目共享等到试点结束后再评估。
+本项目使用 [Michael Denyer 维护的 pstack-claude](https://github.com/michael-denyer/pstack-claude) 。安装后可在 `vendor/pstack/skills/poteto-mode/references/codex-tools.md` 查看 Codex 适配说明。试点使用项目内的技能和启动 Hook。保留软件设计原则，纯软件和 UVM 任务沿用各自流程。用户级插件安装与跨项目共享等到试点结束后再评估。
 
 ## 从项目根启动
 
-已有可用快照时直接执行第二条。首次恢复需要 Git 和网络，校验使用 Bash、flock、tar、jq 与 Node.js，沿用母板的 nvm 环境。
+已有可用快照时直接执行第二条。首次恢复需要 Git 和网络，校验使用 Bash、flock、tar、jq 与 Node.js，可用 nvm 选择 Node.js 版本。
 
 ```bash
 bash tools/pstack.sh install

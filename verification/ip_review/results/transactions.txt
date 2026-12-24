@@ -1,0 +1,111 @@
+[base]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=2 cycles=222
+IN addr=200000000 words=1 committed=1 cycles=203
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=2 cycles=222
+OUT addr=200000000 words=1 committed=1 cycles=203
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=1 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=0 bad_entry=1 read_beats=10 writes=2
+self mapped OUT to IN IRQ_EN=1 source_reads=1
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS base 15 scenarios
+[start]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=1 cycles=203
+IN addr=200000000 words=1 committed=0 cycles=192
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=1 cycles=203
+OUT addr=200000000 words=1 committed=0 cycles=192
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=0 writes=0
+list outside=0 cross=1 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=0 bad_entry=1 read_beats=4 writes=0
+self mapped OUT to IN IRQ_EN=0 source_reads=0
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS start 15 scenarios
+[range]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=0 cycles=192
+IN addr=200000000 words=1 committed=0 cycles=192
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=0 cycles=192
+OUT addr=200000000 words=1 committed=0 cycles=192
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=0 writes=0
+list outside=0 cross=1 bad_entry=0 read_beats=0 writes=0
+list outside=0 cross=0 bad_entry=1 read_beats=4 writes=0
+self mapped OUT to IN IRQ_EN=0 source_reads=0
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS range 15 scenarios
+[low33]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=0 cycles=192
+IN addr=200000000 words=1 committed=0 cycles=192
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=0 cycles=192
+OUT addr=200000000 words=1 committed=0 cycles=192
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=0 writes=0
+list outside=0 cross=1 bad_entry=0 read_beats=0 writes=0
+list outside=0 cross=0 bad_entry=1 read_beats=4 writes=0
+self mapped OUT to IN IRQ_EN=0 source_reads=0
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS low33 15 scenarios
+[min4]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=2 cycles=222
+IN addr=200000000 words=1 committed=1 cycles=203
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=2 cycles=222
+OUT addr=200000000 words=1 committed=1 cycles=203
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=1 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=0 bad_entry=1 read_beats=10 writes=2
+self mapped OUT to IN IRQ_EN=1 source_reads=1
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS min4 15 scenarios
+[parallel]
+IN addr=100000000 words=8 committed=8 cycles=226
+IN addr=1fffffffc words=1 committed=1 cycles=203
+IN addr=1fffffffc words=2 committed=2 cycles=222
+IN addr=200000000 words=1 committed=1 cycles=203
+OUT addr=100000000 words=8 committed=8 cycles=226
+OUT addr=1fffffffc words=1 committed=1 cycles=203
+OUT addr=1fffffffc words=2 committed=2 cycles=222
+OUT addr=200000000 words=1 committed=1 cycles=203
+list outside=0 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=1 cross=0 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=1 bad_entry=0 read_beats=10 writes=2
+list outside=0 cross=0 bad_entry=1 read_beats=10 writes=2
+self mapped OUT to IN IRQ_EN=1 source_reads=1
+interleaved=0 value=1111
+interleaved=1 value=2222
+PASS parallel 15 scenarios
+[bitmap]
+PASS node 0 parity fault localized until reset
+[watch]
+PASS node 0 parity fault localized until reset
+PASS wait bit=0 delay=80 threshold=64 release IRQ=1
+PASS wait bit=1 delay=80 threshold=64 release IRQ=1
+PASS wait bit=2 delay=80 threshold=64 release IRQ=2
+PASS wait bit=3 delay=80 threshold=64 release IRQ=2
+PASS wait bit=4 delay=80 threshold=64 release IRQ=2

@@ -1,0 +1,41 @@
+scope	spec.vector	necessary_condition
+slave	1.14	!(x.wstate inside {W_ADDR,W_BEAT,W_LITE,W_REPLY})
+slave	2.5	x.rstate == R_SEND && !x.lite_arready
+slave	2.13	!(x.rstate inside {R_ADDR,R_SEND,R_WAIT,R_REPLY,R_REJECT})
+cpu	2.20	x.take_write && (x.awaddr[1:0] != 0 || !x.full_strobe)
+cpu	2.22	x.take_read && x.araddr[1:0] != 0
+in	8.16,12.1,12.2	x.OUT
+in	8.19,8.20,8.21	x.state == STORE
+out	8.17,12.3,12.4	!x.OUT
+out	8.10,8.11,8.12	x.state == LOAD
+n0,n1,n2	2.0,9.18,9.19	x.source == NEXT_LEG
+n0,n1,n2	6.0,9.7,9.8,12.7	x.source == WAIT_SYNC
+n0,n1,n2	9.3,12.4	x.cmd_op == 3
+n0,n1,n2	9.12	x.broadcast
+n0,n1,n2	9.20	x.source == COMPLETE && !x.rsp_ready
+n0,n1,n2	9.21	!(x.source inside {AVAILABLE,WAIT_RSP,NEXT_LEG,WAIT_SYNC,COMPLETE})
+n0,n1,n2	11.2	x.mem_quarantined
+n0,n1,n2	11.4	x.executor == CHECK && x.permitted && x.exec_index != x.front.len
+n0,n1,n2	11.6,11.8,11.12,11.13,11.14	x.executor == ACCESS && !x.is_reg
+n0,n1,n2	11.11	x.executor == ACCESS && x.exec_index != x.front.len
+n0,n1,n2	11.17	!(x.executor inside {CHECK,ACCESS,REPLY})
+n0,n1,n2	12.14	x.tx == READ_OUT && x.tx_index != x.front.len
+n0,n1,n2	12.16	!(x.tx inside {RELAY,WRITE_OUT,READ_OUT,RELEASE_TOKEN})
+n0	5.1	x.cmd_error == 2
+n0	9.16	x.rx == READ_IN && x.rx_index != x.rx_len
+n0	11.3	x.permitted
+n0	11.7,11.9,11.10	x.executor == ACCESS
+n0	12.1	x.send_reply && x.reply_data
+n0	12.12	x.tx == WRITE_OUT && x.tx_index != x.outstanding.len
+n0	12.13	x.tx == READ_OUT
+n1,n2	9.2,12.3	x.accept && x.cmd_error != 0
+n1	9.5,12.6	(x.accept || x.send_leg) && !x.launch.wr
+n1	9.14,10.4	x.running && x.is_response && x.with_data
+n1	9.15,9.16	x.rx == READ_IN
+n2	9.4,12.5	(x.accept || x.send_leg) && x.launch.wr
+n2	10.5	x.running && x.is_return && x.with_data
+n2	12.11,12.12	x.tx == WRITE_OUT
+in,out	11.9	x.state == FETCH && x.read_beat && !x.read_error && x.beat_index > 3
+n0	13.4,13.5	x.CSR_ONLY_TARGET
+n1,n2	13.6	!x.CSR_ONLY_TARGET
+n0,n1,n2	13.7	!x.SRC_UNICAST_ONLY
