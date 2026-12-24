@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-verilator_bin=${VERILATOR:-/home/guodz/app/verilator/v5.052/bin/verilator}
+verilator_bin=${VERILATOR:-verilator}
 "$verilator_bin" --version
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT

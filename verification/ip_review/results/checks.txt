@@ -1,0 +1,96 @@
+[engine]
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+PASS reader assertions and witness
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+PASS writer assertions and witness
+[fsm]
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+SAT solving finished - model found:
+SAT solving finished - model found:
+SAT solving finished - model found:
+PASS 57 DUT arcs unreachable, IN and OUT IDLE -> PLAN witnessed
+PASS branch predicates for 117 vectors, plus 2 under the RLAST contract
+PASS both fifth descriptor beats witnessed after missing RLAST
+[packet]
+Induction step proven: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+[timeout]
+SAT proof finished - no model found: SUCCESS!
+[device]
+PASS P=2 gap=2 timeout=1 missing target, final-edge ack, stall, reset, late ack
+PASS P=3 gap=1 timeout=4 missing target, final-edge ack, stall, reset, late ack
+PASS P=5 gap=3 timeout=7 missing target, final-edge ack, stall, reset, late ack
+PASS P=10 gap=10 timeout=1024 missing target, final-edge ack, stall, reset, late ack
+PASS malformed self returns, no strobe, sticky fault
+[eq-min4]
+SAT solving finished - model found:
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+[eq-parallel]
+SAT solving finished - model found:
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+SAT proof finished - no model found: SUCCESS!
+[arithmetic]
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+[bounded-last]
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+PASS reader assertions and witness
+SAT proof finished - no model found: SUCCESS!
+SAT solving finished - model found:
+PASS writer assertions and witness
+[mutations]
+PASS detected WDATA
+PASS detected early_completion
+PASS detected swapped_strobes
+PASS detected sync_hop
+PASS detected ignored_bid
+PASS detected ignored_parity
+[ports]
+input 42 275 bits including clock if input
+output 42 338 bits including clock if input
+PASS all ports classified; target delays not assessed
+PASS mocked IO grouping, 83 port names x min/max, missing synchronous reset budget detected
+ValueError: s_axi_araddr wrong direction or width
+[finalpins]
+PASS 529/648 hit, all 119 missing vectors matched
+PASS 529/648 hit, all 119 missing vectors matched
+PASS 5 seeds, 11 scoreboards, completion times, stalls and coverage reports
+PASS 5 seeds, 11 scoreboards, completion times, stalls and coverage reports
+[pins-base]
+seed 1 ps 825210000 checks 6596 tasks 103 boards 11 mismatches 0
+seed 184 ps 819600000 checks 6604 tasks 103 boards 11 mismatches 0
+seed 2026 ps 805200000 checks 6498 tasks 103 boards 11 mismatches 0
+seed 42 ps 820520000 checks 6609 tasks 103 boards 11 mismatches 0
+seed 65535 ps 828530000 checks 6616 tasks 103 boards 11 mismatches 0
+[pins-timeout]
+seed 1 ps 887510000 checks 19056 tasks 107 boards 11 mismatches 0
+seed 184 ps 881930000 checks 19064 tasks 107 boards 11 mismatches 0
+seed 2026 ps 867790000 checks 18958 tasks 107 boards 11 mismatches 0
+seed 42 ps 883520000 checks 19069 tasks 107 boards 11 mismatches 0
+seed 65535 ps 890830000 checks 19076 tasks 107 boards 11 mismatches 0
+[pins-min4]
+seed 1 ps 825210000 checks 6596 tasks 103 boards 11 mismatches 0
+seed 184 ps 819600000 checks 6604 tasks 103 boards 11 mismatches 0
+seed 2026 ps 805200000 checks 6498 tasks 103 boards 11 mismatches 0
+seed 42 ps 820520000 checks 6609 tasks 103 boards 11 mismatches 0
+seed 65535 ps 828530000 checks 6616 tasks 103 boards 11 mismatches 0
+[pins-last]
+seed 1 ps 825210000 checks 6596 tasks 103 boards 11 mismatches 0
+seed 184 ps 819600000 checks 6604 tasks 103 boards 11 mismatches 0
+seed 2026 ps 805200000 checks 6498 tasks 103 boards 11 mismatches 0
+seed 42 ps 820520000 checks 6609 tasks 103 boards 11 mismatches 0
+seed 65535 ps 828530000 checks 6616 tasks 103 boards 11 mismatches 0

@@ -5,7 +5,6 @@ root=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-source /home/guodz/install_vcs/vcs_env.sh
 command -v vcs
 timeout -k 5s 15s vcs -ID
 for top in timeout capacity boundary; do
