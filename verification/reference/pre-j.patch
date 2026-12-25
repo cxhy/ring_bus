@@ -1,0 +1,72 @@
+diff --git a/rtl/axi_dma/axi_ring_channel.sv b/rtl/axi_dma/axi_ring_channel.sv
+index 7c5ab91..5b2c3b3 100644
+--- a/rtl/axi_dma/axi_ring_channel.sv
++++ b/rtl/axi_dma/axi_ring_channel.sv
+@@ -52 +52 @@ module axi_ring_channel #(
+-    assign start = csr_write && (csr == CTRL && csr_wdata[0]);
++    assign start = csr_write && csr == CTRL && csr_wdata[0];
+@@ -118,2 +118 @@ module axi_ring_channel #(
+-    logic [36:0] list_low;
+-    logic [32:0] ddr_low;
++    logic [64:0] list_end, ddr_end;
+@@ -131,6 +130,2 @@ module axi_ring_channel #(
+-    logic [16:0] desc_low;
+-    assign desc_low = {1'b0, desc_base[19:4]} + {1'b0, desc_index};
+-    assign desc_addr = {desc_low[16] ? desc_base[63:20] + 44'd1 : desc_base[63:20],
+-                        desc_low[15:0], desc_base[3:0]};
+-    // An exclusive DDR end at 2^64 is legal for both list and payload.
+-    assign list_low = {1'b0, desc_base[35:0]} + {1'b0, desc_count, 4'd0};
++    assign desc_addr = desc_base + {44'd0, desc_index, 4'd0};
++    assign list_end = {1'b0, desc_base} + {29'd0, desc_count, 4'd0};
+@@ -138,2 +133 @@ module axi_ring_channel #(
+-                      desc_count > 32'd65535 ||
+-                      (&desc_base[63:36] && list_low[36] && |list_low[35:0]);
++                      desc_count > 32'd65535 || list_end > {1'b1, 64'b0};
+@@ -141 +135 @@ module axi_ring_channel #(
+-    assign ddr_low = {1'b0, ddr[31:0]} + {1'b0, remaining};
++    assign ddr_end = {1'b0, ddr} + {33'd0, remaining};
+@@ -145,3 +139,2 @@ module axi_ring_channel #(
+-                      (ring_word[24:12] == 0 && remaining != 32'd4) ||
+-                      ring_end > {6'd1, 25'b0} ||
+-                      (&ddr[63:32] && ddr_low[32] && |ddr_low[31:0]);
++                      ddr_end > {1'b1, 64'b0} || ring_end > {6'd1, 25'b0} ||
++                      (ring_word[24:12] == 0 && remaining != 32'd4);
+@@ -157,4 +149,0 @@ module axi_ring_channel #(
+-    logic [4:0] offset;
+-    logic [63:0] following;
+-    assign offset = {1'b0, ddr[5:2]} + {1'b0, block_words};
+-    assign following = {offset[4] ? ddr[63:6] + 58'd1 : ddr[63:6], offset[3:0], ddr[1:0]};
+@@ -176 +165 @@ module axi_ring_channel #(
+-            IDLE: ;
++            IDLE: if (start) next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
+@@ -178 +166,0 @@ module axi_ring_channel #(
+-                next_state = FETCH;
+@@ -179,0 +168 @@ module axi_ring_channel #(
++                else next_state = FETCH;
+@@ -186 +174,0 @@ module axi_ring_channel #(
+-                next_state = OUT ? COMMAND : LOAD;
+@@ -187,0 +176 @@ module axi_ring_channel #(
++                else next_state = OUT ? COMMAND : LOAD;
+@@ -210,4 +198,0 @@ module axi_ring_channel #(
+-
+-        finish = busy && next_state == IDLE;
+-        if (state == IDLE && start)
+-            next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
+@@ -214,0 +200 @@ module axi_ring_channel #(
++    assign finish = busy && next_state == IDLE;
+@@ -258 +244 @@ module axi_ring_channel #(
+-                    ddr <= following;
++                    ddr <= ddr + {32'b0, block_bytes};
+@@ -314,12 +299,0 @@ module axi_ring_channel #(
+-        if (state == CHECK_LIST)
+-            list_known: assert (!$isunknown({desc_base, desc_count}))
+-                else $fatal(1, "%m unknown descriptor base or count");
+-        if (state == PLAN)
+-            task_known: assert (!$isunknown({ddr, remaining, target, ring_word, reserved}))
+-                else $fatal(1, "%m unknown DMA task");
+-        if (read_req || store_req)
+-            burst_known: assert (!$isunknown({burst_addr, burst_len}))
+-                else $fatal(1, "%m unknown burst address or length");
+-        if (block_ok && !last_block)
+-            next_ddr_known: assert (!$isunknown(following))
+-                else $fatal(1, "%m unknown next DDR address");
