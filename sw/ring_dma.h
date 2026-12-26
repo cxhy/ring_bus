@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define RB_SLOT_BYTES UINT64_C(134217728)
+
 enum rb_dma_channel { RB_DMA_IN = 1, RB_DMA_OUT = 2 };
 enum rb_dma_reg {
     RB_CTRL = 0x00, RB_STATUS = 0x04, RB_DDR_LO = 0x08, RB_DDR_HI = 0x0c,
@@ -17,7 +19,7 @@ enum rb_dma_start { RB_DIRECT = 1, RB_LIST = 3 };
 
 static inline uint64_t rb_dma_offset(enum rb_dma_channel channel, enum rb_dma_reg reg)
 {
-    return ((uint64_t)channel << 27) + reg;
+    return (uint64_t)channel * RB_SLOT_BYTES + reg;
 }
 
 /* Store each word little-endian. Align the array's DDR address to 16 bytes. */

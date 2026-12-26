@@ -1,4 +1,10 @@
 #include "ring_dma_driver.h"
+#ifdef RB_DMA_HAS_CAPACITY
+#include "rb_capacity.h"
+#define prepare_target rb_capacity_prepare
+#else
+#define prepare_target rb_dma_prepare
+#endif
 
 void rb_dma_encode(uint8_t out[16], const struct rb_dma_desc *desc)
 {
@@ -46,7 +52,7 @@ static bool valid_job(const struct rb_dma_driver *d, const struct rb_dma_job *jo
         struct rb_dma_desc desc = item(job, i), checked;
         unsigned node = desc.target >> 25;
         uint64_t addr = address(desc);
-        if (!rb_dma_prepare(&checked, d->nodes, node, desc.target & 0x1ffffffu,
+        if (!prepare_target(&checked, d->nodes, node, desc.target & 0x1ffffffu,
                             addr, desc.length_bytes) ||
             !(d->targets & (UINT64_C(1) << node)) ||
             !contains(out ? d->m1 : d->m0, addr, desc.length_bytes))
