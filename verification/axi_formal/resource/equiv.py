@@ -10,7 +10,7 @@ print(f"Reference RTL: {BASE}", file=sys.stderr)
 out = Path(sys.argv[1])
 root = Path(sys.argv[2])
 files = Path("rtl/axi4/axi4_ring_dma.f").read_text().splitlines()
-if BASE in ("pre-csr", "pre-min4"):
+if BASE in ("pre-csr", "pre-min4", "pre-j"):
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "reference"
         subprocess.run(["bash", "verification/reference/restore.sh", BASE, src],
@@ -19,7 +19,7 @@ if BASE in ("pre-csr", "pre-min4"):
 elif re.fullmatch("[0-9a-f]{40}", BASE):
     ref = {f: subprocess.check_output(["git", "show", f"{BASE}:{f}"], text=True) for f in files}
 else:
-    raise ValueError("Expected pre-csr, pre-min4 or a full Git commit hash")
+    raise ValueError("Expected pre-csr, pre-min4, pre-j or a full Git commit hash")
 modules = re.compile(r"\b(" + "|".join(Path(f).stem for f in files) + r")\b")
 for f in files:
     (out / Path(f).name).write_bytes((root / f).read_bytes())
