@@ -13,7 +13,7 @@ package capacity;
   } layout_t;
 
   function automatic count_t size(input count_t n, input unit_t unit_name);
-    if ($isunknown({n, unit_name}) || !(unit_name inside {KiB, MiB, GiB})) return 0;
+    if ($isunknown({n, unit_name}) || (unit_name != KiB && unit_name != MiB && unit_name != GiB)) return 0;
     if (n > (64'd8589934592 >> unit_name)) return 0;
     return n << unit_name;
   endfunction
