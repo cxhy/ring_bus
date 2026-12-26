@@ -52,7 +52,7 @@ VERILATOR="$(command -v verilator)" ID_WIDTH=4 SEED=301 \
 
 | AXI4 接口 | 桥的角色 | 地址 / 数据宽度 | 用途 |
 | --- | --- | --- | --- |
-| `s_axi_*` | 从口 | 33 / 32 位 | CPU 局部字节地址。将 FIXED、INCR、WRAP 突发分解为逐字访问 |
+| `s_axi_*` | 从口 | 20 至 33 / 32 位 | CPU 局部字节地址。将 FIXED、INCR、WRAP 突发分解为逐字访问 |
 | `m0_axi_*` | 只读主口，AR/R | 64 / 32 位 | 从 DDR 读取 DMA IN 数据及两个方向的描述符 |
 | `m1_axi_*` | 只写主口，AW/W/B | 64 / 32 位 | 将 DMA OUT 数据写回 DDR |
 
@@ -64,7 +64,20 @@ VERILATOR="$(command -v verilator)" ID_WIDTH=4 SEED=301 \
 
 ## 地址映射
 
-互连先减去系统基址。CPU 使用 **字节偏移**，DMA 配置中的 `RING_WORD` 使用 **32 位字索引**。相邻节点编号的窗口基址相差 128 MiB。计算偏移时请使用至少 33 位的无符号数，例如 C 中的 `uint64_t`。
+给 CPU 分配较小的地址窗口时，直接在 `axi4_ring_dma` 上配置总窗口和各业务节点的容量。下面的实例使用 8 MiB 窗口，CPU 字节地址为 23 位。节点 4 直接映射，节点 7 通过选页访问全部 4 MiB。
+
+```systemverilog
+import capacity::*;
+axi4_ring_dma #(
+    .NODES(8), .ID_WIDTH(4),
+    .WINDOW_BYTES(size(8, MiB)),
+    .DEVICES({dev(4, 128, KiB), dev(7, 4, MiB)})
+) u_ring (.*);
+```
+
+按 [RTL 清单](rtl/axi4/axi4_ring_dma.f) 编译即可。窗口和容量只接受 2 的整数次幂。详见[地址与选页规则](docs/spec/axi4-bridge.md#容量参数)和[从例化参数导出 C、RALF 和 DV 文件](integration/capacity/README.md)。
+
+**默认映射**沿用 8 GiB 窗口。下表和快速开始均使用默认配置。互连先判定窗口命中，再减去系统基址。CPU 使用 **字节偏移**，DMA 配置中的 `RING_WORD` 使用 **32 位字索引**。相邻节点编号的窗口基址相差 128 MiB。计算偏移时请使用至少 33 位的无符号数，例如 C 中的 `uint64_t`。
 
 ```text
 CPU 局部字节偏移 = (node × 0x0800_0000) + (word × 4)
@@ -101,7 +114,7 @@ bash integration/verify.sh
 
 - **时钟和复位**。桥和所有节点共用 `clk`，在上升沿采样。低有效同步复位 `rst_n` 至少覆盖一个上升沿。平台需协调全环复位，清除或隔离旧的 R、B 和设备应答。已提交的写入不会回滚。
 - **地址与等待**。互连应限制两个主口可访问的 DDR 窗口。设备不能依赖同一队列后方的请求产生当前应答。节点的 Memory 超时默认关闭，启用后也不覆盖 DDR 等待。
-- **容量与寻址**。生产桥只提供 `NODES` 和 `ID_WIDTH` 两个参数。每节点窗口固定为 128 MiB。减少节点或缩小设备 RAM 都不能改变节点间距。保留减基址后的全部 33 位，不能用 `WINDOW_BYTES` 改写地址布局。
+- **容量与寻址**。节点间距为 `WINDOW_BYTES / 64`，与节点数量无关。保留减基址后的全部局部地址位。DMA 始终使用物理字地址。软件应序列化同一节点的选页和访问。
 - **完成与恢复**。向 `CTRL` 写入启动命令后，轮询 `STATUS` 或在中断时读取状态，以 `DONE` 和 `ERROR` 判断结果。`irq[0]` 对应 IN，`irq[1]` 对应 OUT。`PROGRESS` 只统计当前项成功提交的整块。失败块可能已有部分写入，不能仅按进度自动重放。
 
 上述示例验证参考配置。目标互连、缓存一致性、复位清理和工艺时序仍需在平台上验证。各仿真后端的事务回归分别验收。历史结果及限制见[独立 IP 验证记录](docs/handoffs/ip-p0-min4.md)和 [DV 接入记录](verification/dv/RESULTS.md)。

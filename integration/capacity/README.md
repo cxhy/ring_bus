@@ -28,6 +28,7 @@ uv run --no-project "$cap/test_export.py"
 | --- | --- |
 | `ring_dma.h`、`rb_capacity.h`、`ring_dma_driver.c`、`ring_dma_driver.h` | 在同一目录使用这一组 C11 文件。编译导出目录下的驱动。该驱动按实例的槽宽访问 DMA，提交直接任务和描述符前检查每项的节点容量 |
 | `ring_dma.ralf` | 使用实例的 DMA 基址生成寄存器模型。仅分页节点有 `PAGE_<ID>`，复位页为 1。业务节点内部寄存器由集成方描述 |
+| `rb_capacity.svh` | 在导入 `ring_dv_pkg::*` 的作用域包含此文件。用 `apply_ring_capacity(cfg)` 配置 DV 的编号上界、CPU 窗口及设备容量。另设允许访问的 `cfg.targets`，示例两个设备全开时为 `64'h90` |
 | `dv.json`、`map.csv` | 查阅各业务节点的物理容量、固定区和动态窗口。表中末地址含该字节。`pages` 包含固定页。`dv.json` 还给出地址位宽和 DMA 偏移 |
 | `manifest.json` | 核对输入摘要、实例路径、平台检查范围、工具版本及输出摘要 |
 

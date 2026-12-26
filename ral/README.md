@@ -2,6 +2,8 @@
 
 [ring_dma.ralf](ring_dma.ralf) 的顶层为 `ring_dma`。一个 `dma_channel` 块复用两次，`DMA_IN` 和 `DMA_OUT` 各有 18 个 32 位寄存器。地址相对 [AXI4 Slave](../docs/spec/axi4-bridge.md) 窗口，单位为字节。模型只描述桥内实现的两组寄存器。外部设备的寄存器与 Memory 由各自的节点定义。
 
+上面的文件与下方后门路径适用于默认 33 位映射。显式指定 `DEVICES` 时用[实例导出的 RALF](../integration/capacity/README.md) 生成前门模型。选页寄存器仅在分页节点存在。页号 0 无效，随机写测试须按合法范围约束。默认后门没有选页路径。
+
 ## 重新生成
 
 在项目根运行。生成器从 [RTL](../rtl/axi_dma/axi_ring_channel.sv) 读取偏移，核对 [C 接口](../sw/ring_dma.h) 的命名和偏移。[生成器](../tools/gen_dma_ralf.py)中的 `FIELDS` 维护位宽、权限、存储路径和逻辑读值。变更字段时同步修改该表。两份输出一起生成、一起核对。

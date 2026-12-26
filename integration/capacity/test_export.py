@@ -39,6 +39,12 @@ class Export(unittest.TestCase):
         self.assertEqual(meta["limits"], dict(cpu_first=0x800000000, cpu_last=0x8007fffff))
         dv = json.loads((self.out / "dv.json").read_text())
         self.assertEqual((dv["axi_bits"], dv["dma_in"], dv["dma_out"]), (23, 0x20000, 0x40000))
+        config = (self.out / "rb_capacity.svh").read_text()
+        self.assertIn("cfg.nodes = 8;", config)
+        self.assertIn("cfg.window_bytes = 64'd8388608;", config)
+        self.assertIn("cfg.capacity_bytes[4] = 28'd131072;", config)
+        self.assertIn("cfg.capacity_bytes[7] = 28'd4194304;", config)
+        self.assertEqual(config.count("cfg.capacity_bytes["), 2)
         self.assertEqual([(n["id"], n["base"], n["capacity"], n["word_bits"], n["page_bits"],
                            n["page_reg"]) for n in dv["nodes"]],
                          [(4, 0x80000, 131072, 15, 0, None), (7, 0xe0000, 4194304, 20, 6, 28)])
@@ -230,7 +236,7 @@ int main(void) {
         export("build", "board.u_ring", self.out, [self.src])
         self.assertEqual({p.name for p in self.out.iterdir()},
                          {"dv.json", "ring_dma.ralf", "map.csv", "manifest.json", "ring_dma_driver.h",
-                          "ring_dma.h", "rb_capacity.h", "ring_dma_driver.c"})
+                          "ring_dma.h", "rb_capacity.h", "rb_capacity.svh", "ring_dma_driver.c"})
         for file in sorted(self.out.iterdir()):
             data = file.read_bytes()
             file.unlink()

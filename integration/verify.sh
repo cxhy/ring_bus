@@ -14,6 +14,8 @@ python3 verification/integration/policy/test.py
 bash verification/integration/driver/run.sh
 bash verification/integration/route/run.sh
 bash verification/ip_review/integration/run.sh
+python3 verification/capacity/parameters.py
+bash verification/capacity/run.sh
 if [[ ${1:-} == --formal ]]; then
     bash verification/integration/reset/run.sh
 fi

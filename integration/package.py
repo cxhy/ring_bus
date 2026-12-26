@@ -26,6 +26,11 @@ rtl/axi4/axi4_ring_dma.sv
 """.split()
 PUBLIC = """
 integration/README.md integration/check.py integration/check_pair.py integration/example.json
+integration/capacity/README.md integration/capacity/board.sv integration/capacity/platform.json
+integration/capacity/export.py integration/capacity/test_export.py tools/gen_dma_ralf.py verification/ral/dma_backdoor.svh
+verification/axi4/axi4_tb.sv verification/axi4/bus.hpp
+verification/capacity/README.md verification/capacity/parameters.py verification/capacity/run.sh
+verification/capacity/negative.sh verification/capacity/regression.cpp verification/capacity/capacity_dut.svh
 integration/verify.sh integration/ring_reset.sv integration/ring_dma_route.sv
 docs/spec/axi4-bridge.md docs/spec/axi-dma.md docs/spec/ring49.md
 ral/ring_dma.ralf sw/ring_dma.h sw/ring_dma_driver.c sw/ring_dma_driver.h sw/driver.md

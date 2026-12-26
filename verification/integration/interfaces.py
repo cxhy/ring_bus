@@ -12,6 +12,7 @@ MODULES = (
 )
 INPUTS = """
 rtl/axi4/axi4_ring_dma.f ral/ring_dma.ralf sw/ring_dma.h sw/ring_dma_driver.h
+rtl/axi4/capacity.sv integration/capacity/export.py tools/gen_dma_ralf.py
 verification/dv/api.f verification/dv/dv.f verification/dv/ring_api.svh
 verification/dv/ring_types.svh verification/dv/ring_observer.sv
 verification/dv/ring_env_pkg.sv verification/dv/ring_dv_pkg.sv
