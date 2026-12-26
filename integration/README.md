@@ -14,6 +14,41 @@ bash integration/verify.sh
 
 需要 Linux、Bash、GNU coreutils、awk、make、Python 3.10+、GCC、G++ 和 Verilator。可用 VERILATOR 选择可执行文件。实测 Verilator 5.052、GCC 14.2。可加 `--formal` 复验复位控制器，额外需要 Yosys 和 yosys-abc。独立包不使用 Git、UVMF 或商业 VIP。脚本在临时目录编译，在副本中执行缺文件、寄存器偏移漂移和非法参数负例。
 
+## 同时交付 IP 和 DV
+
+维护者从同一个干净提交生成两份独立归档。以下命令在仓库根执行，要求 Git、Python 3.10+、Bash、GNU tar 和 GNU coreutils。输出目录只放本次构建的文件。
+
+```bash
+out=$(mktemp -d)
+python3 integration/package.py --with-dv "$out"
+ls "$out"
+```
+
+保留两个 `.tar.gz` 和对应的 `.sha256`。通过可信渠道另行提供 `ring_pair-<提交号前12位>.json`。其中的 `revision` 是完整 Git 提交号，`ip` 和 `dv` 分别列出解包后每个文件的 SHA-256。协议以该提交的三份规格及各自摘要为准。清单记录对应版本，不能证明作者身份、分发授权或跨版本兼容性。
+
+接收方从只含这一组文件的新目录执行以下命令。先确认来自可信渠道的完整提交号符合预期。验配前保持两个解包目录原样，不要在其中构建或存放日志。
+
+```bash
+set -e
+sha256sum --check --strict ring_bus-*.tar.gz.sha256 ring_dv-*.tar.gz.sha256
+tar -xzf ring_bus-*.tar.gz
+tar -xzf ring_dv-*.tar.gz
+python3 ring_bus-*/integration/check_pair.py ring_pair-*.json ring_bus-*/ ring_dv-*/
+(cd ring_bus-*/ && bash integration/verify.sh)
+```
+
+验配检查完整提交号、文件增删、文件内容及两包共用的 RTL、编译清单和 RALF。出现差异时重新取同版包，不能重算包内摘要后继续。DV 的工作树导出没有版本绑定。配套包验过后，按 DV 包内的 `verification/dv/README.md` 在有许可的环境运行对应仿真。
+
+## 维护者复验
+
+在完整 Git 仓库的干净检出中运行 `bash verification/integration/ci.sh`。使用上文的打包和复位形式工具，另需 sed、grep、diff、GNU Make 及可执行的临时目录。脚本保留工具版本、提交号、日志、两包及清单，路径见第一行。只有末行 `PASS open checks` 含预期提交号且进程返回 0 才算通过。
+
+该命令核对 RALF、首页示例、ID_WIDTH=4 的 seed 301、错误 WRAP 地址和首拍错误，接着双建、验配，在独立目录运行 `verify.sh --formal`。配置测试从 JSON 独立检查 SV 与 C 的位宽、节点、超时、DDR 边界、CPU 基址和 C 目标位图。故意损坏的样本必须出现指定诊断。只跑 lint 不能排除非法参数。门禁未执行完整随机回归、商业 UVM、SVT 或全芯片签核。
+
+升级时运行 `python3 verification/integration/interfaces.py <已评审的提交号>`，或把该提交号作为 `ci.sh` 的参数。检查范围包括顶层和节点声明、环头编码片段、两处接入模块声明、清单、三份规格、C 头文件、RALF 以及选定的 DV 和脚本源码。出现差异时返回非零，列出需要复核的行。文本差异可能只涉及格式。未报差异也不能保证时序、错误语义或二进制兼容。保留原工程、驱动和 DV，对换入的 RTL 复跑正反例。
+
+报告故障时附上提交号、平台清单、工具版本、命令、后端、种子、首个异常和预期结果。商业仿真的 pins、SVT、RAL 和形式证明分别记录，缺少依赖的路径标为未验证。
+
 ## 设计接线
 
 1. 先读 [AXI4](../docs/spec/axi4-bridge.md)、[DMA](../docs/spec/axi-dma.md) 和 [ring49](../docs/spec/ring49.md) 契约。以包根为工作目录，按 [核心清单](../rtl/axi4/axi4_ring_dma.f) 顺序编译八个文件。桥内节点 0、1、2 已连接。业务节点按 ID 递增串接，最后一跳接回桥。NODES 取 4..63，ID_WIDTH 取 1..16，NODES 表示编号上界，允许缺号。

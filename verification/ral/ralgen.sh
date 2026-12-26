@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eo pipefail
+if [[ -n ${RING_VCS_ENV:-} ]]; then source "$RING_VCS_ENV"; fi
 cd "$(dirname "$0")/../.."
 root=$PWD
 output=${1:-$(mktemp -d)}

@@ -13,7 +13,7 @@ out=$(mktemp -d)
 bash verification/ral/ralgen.sh "$out"
 ```
 
-最后一条命令从 `PATH` 调用 Synopsys 的 `ralgen`，使用 `-full64 -uvm -B -l sv -t ring_dma` 生成 `$out/ral_ring_dma.sv`。模型类为 `ral_sys_ring_dma`。总线基址只应在系统映射时加一次。CTRL 建模为 WO，硬件读回零。STATUS、进度、索引、错误信息和 IRQ_STATUS 是易变字段。IRQ_STATUS.PENDING 为 W1C。
+先配置工具环境，或用 `RING_VCS_ENV` 指定从调用目录解析的环境脚本。最后一条命令从 `PATH` 调用 Synopsys 的 `ralgen`，使用 `-full64 -uvm -B -l sv -t ring_dma` 生成 `$out/ral_ring_dma.sv`。模型类为 `ral_sys_ring_dma`。总线基址只应在系统映射时加一次。CTRL 建模为 WO，硬件读回零。STATUS、进度、索引、错误信息和 IRQ_STATUS 是易变字段。IRQ_STATUS.PENDING 为 W1C。
 
 ## 后门调用
 
