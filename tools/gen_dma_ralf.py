@@ -65,8 +65,16 @@ def offsets():
     return sorted(registers.items(), key=lambda item: item[1])
 
 
-def ralf(registers):
-    lines = ["block dma_channel {", "    bytes 4;", "    endian little;"]
+def ralf(registers, slot=1 << 27, pages=()):
+    pages = tuple(pages)
+    lines = []
+    if pages:
+        lines += ["block aperture {", "    bytes 4;", "    endian little;"]
+        for node, bits in pages:
+            lines += [f"    register PAGE_{node} @0x{4 * node:02x} {{", "        bytes 4;",
+                      f"        field PAGE @0 {{ bits {bits}; access rw; reset 1; }}", "    }"]
+        lines.append("}")
+    lines += ["block dma_channel {", "    bytes 4;", "    endian little;"]
     for name, offset in registers:
         lines += [f"    register {name} @0x{offset:02x} {{", "        bytes 4;"]
         pos = 0
@@ -76,8 +84,10 @@ def ralf(registers):
             pos += f.bits
         lines.append("    }")
     lines += ["}", "", "system ring_dma {", "    bytes 4;", "    endian little;"]
+    if pages:
+        lines.append("    block aperture=MAP @0x0;")
     for name, node in BANKS:
-        lines.append(f"    block dma_channel={name} @0x{node << 27:08x};")
+        lines.append(f"    block dma_channel={name} @0x{node * slot:08x};")
     return "\n".join(lines + ["}", ""])
 
 

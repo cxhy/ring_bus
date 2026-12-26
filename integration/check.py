@@ -69,8 +69,8 @@ def address(value, name):
     return int(value, 16)
 
 
-def check_routes(config):
-    bits = integer(config["cpu_addr_bits"], 33, 33, "cpu_addr_bits")
+def check_routes(config, cpu_addr_bits=33):
+    bits = integer(config["cpu_addr_bits"], cpu_addr_bits, cpu_addr_bits, "cpu_addr_bits")
     base = address(config["cpu_base"], "cpu_base")
     end = base + (1 << bits) - 1
     if base % 4096 or end >= 1 << 64:
@@ -90,7 +90,7 @@ def check_routes(config):
     return params
 
 
-def check(config):
+def check(config, *, cpu_addr_bits=33):
     fields(config, {"NODES", "ID_WIDTH", "devices", "waits_for",
                     "cpu_addr_bits", "cpu_base", "m0", "m1"}, "config")
     nodes = integer(config["NODES"], 4, 63, "NODES")
@@ -106,7 +106,7 @@ def check(config):
             raise ValueError("device IDs must increase strictly in ring order")
         devices.append(node)
     check_waits(devices, config["waits_for"])
-    return check_routes(config)
+    return check_routes(config, integer(cpu_addr_bits, 20, 33, "instance address width"))
 
 
 def write_include(path, config, params, c_header):
