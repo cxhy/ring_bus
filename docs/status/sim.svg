@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="22" viewBox="0 0 134 22" role="img" aria-label="Verilator 3/3 seeds">
+  <title>Verilator 3/3 seeds</title>
+  <clipPath id="rounded"><rect width="134" height="22" rx="4"/></clipPath>
+  <g clip-path="url(#rounded)">
+    <rect width="134" height="22" fill="#283f56"/>
+    <rect x="66" width="68" height="22" fill="#116b58"/>
+  </g>
+  <g font-family="DejaVu Sans,Arial,sans-serif" font-size="11" text-anchor="middle" fill="white">
+    <text x="33" y="15">Verilator</text>
+    <text x="100" y="15">3/3 seeds</text>
+  </g>
+</svg>

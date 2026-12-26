@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 510" width="1080" height="510" role="img" aria-labelledby="title description">
+  <title id="title">ring_bus 首仿拓扑与 AXI4 数据路径</title>
+  <desc id="description">CPU 接 S 口。M0 从 DDR 读入 IN 载荷和两个方向的描述符，M1 将 OUT 载荷写回 DDR。49 位环路沿 0、1、2、3、0 闭合。设备侧提供寄存器和存储器。</desc>
+  <defs>
+    <marker id="ring" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.3" markerHeight="3.3" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#087967"/></marker>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#2c5aad"/></marker>
+    <style>
+      text{font-family:Inter,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#173148;font-size:21px}
+      .label{font-weight:650;font-size:24px}.note{font-size:19px;fill:#415873}.flow{fill:#224e9c;font-weight:600;font-size:20px}
+      .port{stroke:#2c5aad;fill:none;stroke-width:4;marker-end:url(#data)}
+      .wire{fill:none;stroke:#087967;stroke-width:5;stroke-linejoin:round;marker-end:url(#ring)}
+      .unit{fill:white;stroke:#9eb4cc;stroke-width:1.5}.id{fill:#087967}.digit{fill:white;font-weight:700}
+      .pin{font-family:Consolas,"Liberation Mono",monospace;font-size:18px;fill:#006051}
+      @media (prefers-color-scheme: dark){
+        .canvas{fill:#151f2f}
+        .bridge{fill:#1b3047;stroke:#3e6085}
+        .target{fill:#153e3a;stroke:#479581}
+        .unit{fill:#142339;stroke:#587897}
+        text{fill:#f0f5fc}.note{fill:#c6d6e4}.flow{fill:#99c0ff}.pin{fill:#77dec8}
+        .port{stroke:#79aaf7}.wire{stroke:#49c5aa}
+        #ring path{fill:#49c5aa}#data path{fill:#79aaf7}
+      }
+    </style>
+  </defs>
+  <rect class="canvas" width="1080" height="510" rx="20" fill="#f5f8fc"/>
+  <g text-anchor="middle">
+    <rect x="48" y="24" width="276" height="58" rx="10" fill="#18334e"/>
+    <rect x="402" y="24" width="630" height="58" rx="10" fill="#18334e"/>
+    <text class="label" x="186" y="62" style="fill:white">CPU</text>
+    <text class="label" x="717" y="62" style="fill:white">DDR</text>
+  </g>
+  <rect x="23" y="178" class="bridge" width="1034" height="174" rx="15" fill="#e1ecf8" stroke="#aac2da" stroke-width="1.6"/>
+  <text x="48" y="211" class="label" style="font-family:Consolas,monospace">axi4_ring_dma</text>
+  <text x="1030" y="210" text-anchor="end" class="note">AXI4 桥　·　49 位单向环</text>
+  <path class="port" d="M186 82V177"/><path class="port" d="M540 82V177"/><path class="port" d="M894 178V83"/>
+  <text x="168" y="120" class="flow" text-anchor="end">S · AXI4</text>
+  <text x="168" y="148" class="note" text-anchor="end">CPU 请求</text>
+  <text x="558" y="120" class="flow">M0 · 共享读</text>
+  <text x="558" y="148" class="note">IN 数据和双向描述符</text>
+  <text x="912" y="120" class="flow">M1 · 写</text>
+  <text x="912" y="148" class="note">OUT 数据</text>
+  <g text-anchor="middle">
+    <rect class="unit" x="48" y="233" width="276" height="90" rx="11"/>
+    <rect class="unit" x="402" y="233" width="276" height="90" rx="11"/>
+    <rect class="unit" x="756" y="233" width="276" height="90" rx="11"/>
+    <rect x="312" y="391" class="target" width="456" height="94" rx="12" fill="#def4ed" stroke="#85bfaf" stroke-width="1.7"/>
+    <circle class="id" cx="87" cy="278" r="20"/><text class="digit" x="87" y="285">0</text>
+    <circle class="id" cx="441" cy="278" r="20"/><text class="digit" x="441" y="285">1</text>
+    <circle class="id" cx="795" cy="278" r="20"/><text class="digit" x="795" y="285">2</text>
+    <circle class="id" cx="354" cy="438" r="20"/><text class="digit" x="354" y="445">3</text>
+    <text class="label" x="208" y="271">CPU 桥接</text><text class="note" x="208" y="300">寄存器与存储器访问</text>
+    <text class="label" x="562" y="271">DMA IN</text><text class="note" x="562" y="300">DDR → 节点</text>
+    <text class="label" x="916" y="271">DMA OUT</text><text class="note" x="916" y="300">节点 → DDR</text>
+    <text class="label" x="560" y="431">业务节点 · node_biu</text>
+    <text class="note" x="560" y="462">设备侧寄存器与 Memory</text>
+  </g>
+  <path class="wire" d="M324 278H401"/><path class="wire" d="M678 278H755"/>
+  <path class="wire" d="M894 323V424Q894 438 880 438H769"/>
+  <path class="wire" d="M312 438H200Q186 438 186 424V324"/>
+  <text class="pin" x="169" y="404" text-anchor="end">ring_in</text>
+  <text class="pin" x="913" y="404">ring_out</text>
+</svg>

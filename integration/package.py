@@ -25,7 +25,9 @@ rtl/axi4/capacity.sv
 rtl/axi4/axi4_ring_dma.sv
 """.split()
 PUBLIC = """
-README.md docs/user/README.md docs/user/overview.md docs/user/start.md docs/user/concepts.md
+NOTICE LICENSE docs/verification.md docs/status/results.json integration/axi4_coverage.py
+docs/status/sim.svg docs/status/line.svg docs/status/branch.svg docs/status/license.svg
+README.md docs/ring-bus.svg docs/user/README.md docs/user/overview.md docs/user/start.md docs/user/concepts.md
 docs/user/integrate.md docs/user/capacity.md docs/user/node.md docs/user/software.md
 docs/user/dma.md docs/user/interfaces.md docs/user/registers.md docs/user/verify.md
 docs/user/recovery.md docs/user/examples.md docs/user/limits.md tools/user_manual.py
@@ -96,6 +98,8 @@ def dv_content(revision, ip):
     for path in (LIST, *FILES, "ral/ring_dma.ralf"):
         if dv.get(path) != ip[path]:
             raise ValueError(f"missing or different DV input: {path}")
+    dv["LICENSE"] = ip["LICENSE"]
+    dv["NOTICE"] = ip["NOTICE"]
     dv["REVISION"] = ip["REVISION"]
     return dv
 

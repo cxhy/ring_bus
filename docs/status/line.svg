@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="127" height="22" viewBox="0 0 127 22" role="img" aria-label="pins line 86.73%">
+  <title>pins line 86.73%</title>
+  <clipPath id="rounded"><rect width="127" height="22" rx="4"/></clipPath>
+  <g clip-path="url(#rounded)">
+    <rect width="127" height="22" fill="#283f56"/>
+    <rect x="65" width="62" height="22" fill="#255b94"/>
+  </g>
+  <g font-family="DejaVu Sans,Arial,sans-serif" font-size="11" text-anchor="middle" fill="white">
+    <text x="32.5" y="15">pins line</text>
+    <text x="96" y="15">86.73%</text>
+  </g>
+</svg>
