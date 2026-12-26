@@ -31,6 +31,8 @@ for f in ref:
 
 # Keep the invariant and enum encodings on the reference copy alone.
 wrapper = subprocess.check_output([sys.executable, "-B", "verification/axi_formal/fsm.py"], text=True)
+
+
 def default_ports(source):
     return source.split(") (", 1)[1].split(");", 1)[0].replace("[AXI_BITS-1:0]", "[32:0]")
 

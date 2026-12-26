@@ -201,6 +201,15 @@ def address_table(m):
     return "\n".join(rows) + "\n"
 
 
+def dv_config(m):
+    lines = ["function automatic void apply_ring_capacity(ring_config cfg);",
+             f"    cfg.nodes = {m.node_limit};",
+             f"    cfg.window_bytes = 64'd{m.total};",
+             "    cfg.capacity_bytes = '0;"]
+    lines.extend(f"    cfg.capacity_bytes[{n.id}] = 28'd{n.size};" for n in m.nodes)
+    return "\n".join([*lines, "endfunction", ""])
+
+
 def artifacts(m, meta):
     driver = (ROOT / "sw/ring_dma.h").read_text()
     default = "#define RB_SLOT_BYTES UINT64_C(134217728)"
@@ -211,6 +220,7 @@ def artifacts(m, meta):
     files = {
         "map.csv": address_table(m).encode(),
         "dv.json": (json.dumps(m.row(), indent=2) + "\n").encode(),
+        "rb_capacity.svh": dv_config(m).encode(),
         "ring_dma.ralf": dma.ralf(dma.offsets(), m.slot, pages).encode(),
         "ring_dma.h": driver.replace(default, configured).encode(),
         "rb_capacity.h": header(m).encode(),

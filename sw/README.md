@@ -2,7 +2,7 @@
 
 新集成优先使用[通道独占驱动](driver.md)。本页的低层配置接口仍供已有调用方与测试使用。
 
-[AXI4 顶层](../docs/spec/axi4-bridge.md)与原有单字入口使用相同的局部字节偏移。验证时可直接用 [C++ 总线后端](../verification/axi4/example.cpp) 的 `Bus::store` 作为写回调。
+默认配置的 [AXI4 顶层](../docs/spec/axi4-bridge.md)与原有单字入口使用相同的局部字节偏移。显式配置容量时请用[实例导出目录](../integration/capacity/README.md)中的头文件和驱动。验证时可直接用 [C++ 总线后端](../verification/axi4/example.cpp) 的 `Bus::store` 作为写回调。
 
 [ring_dma.h](ring_dma.h) 提供字节偏移、任务编码和启动写序列。两种模式都使用相同的方向约定。IN 从 DDR 搬入环上资源，OUT 将数据搬回 DDR。详见[寄存器和错误码](../docs/spec/axi-dma.md)。
 

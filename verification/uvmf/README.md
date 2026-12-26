@@ -6,7 +6,7 @@
 
 ## 运行测试
 
-在项目根目录执行。构建使用 [8 个 RTL 文件](../../rtl/axi4/axi4_ring_dma.f) 和[四节点测试环](../axi4/axi4_tb.sv)。在当前 shell 配置 VCS 和 UVM 1.2，设置 `UVMF_HOME` 指向包含 `uvmf_base_pkg` 的目录。可用 `RING_VCS` 指定编译入口，或用 `RING_VCS_ENV` 指定受信任的环境脚本绝对路径。
+在项目根目录执行。构建使用 [生产 RTL 清单](../../rtl/axi4/axi4_ring_dma.f) 和[四节点测试环](../axi4/axi4_tb.sv)。在当前 shell 配置 VCS 和 UVM 1.2，设置 `UVMF_HOME` 指向包含 `uvmf_base_pkg` 的目录。可用 `RING_VCS` 指定编译入口，或用 `RING_VCS_ENV` 指定受信任的环境脚本绝对路径。
 
 使用 SVT 时，还需自行安装并授权 AMBA VIP，设置 `DESIGNWARE_HOME` 指向含 `vip/svt` 的目录。脚本从该目录读取 `amba_svt` 和 `common`，版本由 `RING_VIP_VERSION` 指定，默认为 `Y-2026.03`。SVT 和 pins 独立验收。
 

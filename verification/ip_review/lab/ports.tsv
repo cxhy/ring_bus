@@ -6,7 +6,7 @@ ring_out	output	49	ring	ring
 link_fault	output	1	status	status
 irq	output	2	status	status
 s_axi_awid	input	ID_WIDTH	AW	s
-s_axi_awaddr	input	33	AW	s
+s_axi_awaddr	input	AXI_BITS	AW	s
 s_axi_awlen	input	8	AW	s
 s_axi_awsize	input	3	AW	s
 s_axi_awburst	input	2	AW	s
@@ -27,7 +27,7 @@ s_axi_bresp	output	2	B	s
 s_axi_bvalid	output	1	B	s
 s_axi_bready	input	1	B	s
 s_axi_arid	input	ID_WIDTH	AR	s
-s_axi_araddr	input	33	AR	s
+s_axi_araddr	input	AXI_BITS	AR	s
 s_axi_arlen	input	8	AR	s
 s_axi_arsize	input	3	AR	s
 s_axi_arburst	input	2	AR	s

@@ -12,7 +12,7 @@
 bash verification/ip_review/integration/run.sh
 ```
 
-可用 `VERILATOR` 指定工具的绝对路径。脚本在 `TMPDIR` 或 `/tmp` 下新建目录，输出目录名，保留各次编译和仿真日志。按[文件清单](../../../rtl/axi4/axi4_ring_dma.f)复制八个 RTL 文件及清单，再复制 [C 头文件](../../../sw/ring_dma.h)、[RALF](../../../ral/ring_dma.ralf) 和本目录的消费端。原始输入摘要见 `manifest.sha256`。不引用原工程测试平台、软件库或层次路径。清单内相对路径从交付包根目录解析。
+可用 `VERILATOR` 指定工具的绝对路径。脚本在 `TMPDIR` 或 `/tmp` 下新建目录，输出目录名，保留各次编译和仿真日志。按[文件清单](../../../rtl/axi4/axi4_ring_dma.f)复制全部 RTL 文件及清单，再复制 [C 头文件](../../../sw/ring_dma.h)、[RALF](../../../ral/ring_dma.ralf) 和本目录的消费端。原始输入摘要见 `manifest.sha256`。不引用原工程测试平台、软件库或层次路径。清单内相对路径从交付包根目录解析。
 
 ## 接线与实测结果
 

@@ -1,6 +1,8 @@
 # 双 DMA 的独占提交与故障恢复
 
-把 [ring_dma_driver.c](ring_dma_driver.c) 按 C11 编译。C 和 C++ 调用方都包含 [ring_dma_driver.h](ring_dma_driver.h)。每个物理通道只建立一个长期存在的 `rb_dma_driver`，初次使用前清零。调用 `rb_dma_run` 同步等待，返回值决定何时可以收回 DMA 缓冲区。
+默认配置把 [ring_dma_driver.c](ring_dma_driver.c) 按 C11 编译。C 和 C++ 调用方都包含 [ring_dma_driver.h](ring_dma_driver.h)。每个物理通道只建立一个长期存在的 `rb_dma_driver`，初次使用前清零。调用 `rb_dma_run` 同步等待，返回值决定何时可以收回 DMA 缓冲区。
+
+若指定了 `DEVICES`，请先[按实际桥实例导出](../integration/capacity/README.md)，在同一输出目录编译驱动并取用头文件。该驱动按实例计算 DMA 寄存器地址，并在提交前检查全部描述符的物理范围。直接调用 `rb_dma_prepare` 只校验协议格式。需要容量预检时用 `rb_capacity_prepare`。不要混用默认头文件和实例驱动。
 
 ## 接入平台
 
