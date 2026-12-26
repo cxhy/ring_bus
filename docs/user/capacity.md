@@ -1,6 +1,6 @@
 # 8 MiB 窗口如何访问 4 MiB 节点
 
-CPU 只留出 8 MiB，节点 7 却要放下 4 MiB 的数据。桥会为它保留一个 128 KiB 的地址槽。槽的前半固定，后半可以切换。下例从实例参数生成硬件、软件和 DV 共用的地址表，再分别检查计算结果和真实页切换。
+CPU 只留出 8 MiB，节点 7 却要放下 4 MiB 的数据。桥会为它保留一个 128 KiB 的地址槽。槽的前半固定，后半可以切换。下例按硬件实例参数生成软件和 DV 使用的地址表，再分别检查计算结果和真实页切换。
 
 先确认[编译清单](../../rtl/axi4/axi4_ring_dma.f)含 `rtl/axi4/capacity.sv`，桥声明了 `WINDOW_BYTES` 和 `DEVICES`。若缺少这些入口，先按[升级检查](limits.md)确定版本。
 
@@ -21,12 +21,15 @@ S 为 1 MiB 至 8 GiB 的 2 次幂，C 为 16 KiB 至 128 MiB 的 2 次幂，含
 
 容量控制地址转换和边界检查。ID 0 至 2 由桥占用，不填入 `DEVICES`。要扩大 RAM，还需要调整设备实现和读写权限。每个实例都要按[系统集成](integrate.md)核对完整窗口命中、地址位宽和回环接线。
 
+**不要用 `DEVICES` 代替 DMA 访问控制。** 显式配置时，CPU 访问表外业务槽会在桥内收到 SLVERR，导出驱动也会拒绝表外目标。如果绕过驱动直接编程，编号合法但未列出的 ID 在 DMA 硬件中仍沿用协议地址上限。IN 可能先从 M0 读数据，再因环上没有该节点而报 `ERR_CODE=6`。系统必须约束提交者、目标权限和 DDR 可达范围。
+
 ## 导出并核对
 
 在 IP 根目录运行。需要 uv、Python 3.11+、pyslang 12.3.0 及 C11 编译器。离线前准备依赖或取得同一实例的配套导出文件。`check` 要求文件集完全一致，编译产物放在导出目录外。
 
 <!-- check: export -->
 ```bash
+set -e
 cap=integration/capacity
 tmp=$(mktemp -d)
 uv run --no-project "$cap/export.py" build board.u_ring "$tmp/board" --source "$cap/board.sv" --platform "$cap/platform.json"
@@ -44,7 +47,7 @@ PASS page=33 offset=0xf0004 word=0x84001
 
 换板时按编译顺序逐个传入上层 `--source`，改完整实例路径和 `--platform`。核对宏、覆盖参数、DDR 路由和 `manifest.json`。工具不能恢复上游截断或猜出外部宏。省略平台清单只验证相对布局。
 
-导出的 `ring_dma.h`、`rb_capacity.h` 和两份 driver 文件一起编译。RAL 用这一组 `ring_dma.ralf`，DV 用 `dv.json` 和 `rb_capacity.svh`。混用默认头文件会访问错误的槽。新配置换空目录重新导出。
+导出的 `ring_dma.h`、`rb_capacity.h` 和两份 driver 文件一起编译。按[验证指南](verify.md)用这一组 `ring_dma.ralf` 生成实例模型并更新前门地址，DV 用 `dv.json` 和 `rb_capacity.svh`。混用默认头文件会访问错误的槽。新配置换空目录重新导出。
 
 ## 从物理字节偏移 x 算 MMIO
 

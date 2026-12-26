@@ -4,7 +4,7 @@
 
 ## 用开源工具建立基线
 
-在[首仿](start.md)工具之外准备 Python 3.10+、GCC 和 awk。在 IP 根运行
+在[首仿](start.md)工具之外准备 Python 3.10+、GCC、awk、grep、sed、cmp 和 diff。在 IP 根运行
 
 ```bash
 bash integration/verify.sh
@@ -32,17 +32,20 @@ python3 ring_bus-*/integration/check_pair.py ring_pair-*.json ring_bus-*/ ring_d
 | --- | --- | --- |
 | 从 sequence 访问节点和 DMA | `-f verification/dv/api.f` | 按 `verification/dv/API.md` 实现回调，运行其中的 `load_word`，核对读回 `0x23456789`。先确认节点 3 字 4096 可用 |
 | 仅观察或加入计分板 | `-f verification/dv/dv.f` 已含 API | 按 `verification/dv/OBSERVE.md` 接引脚或外部 TLM。每条流记录实际来源和期望来源 |
-| 把 DMA 挂到现有 RAL | 按 `verification/dv/ral/RAL.md` 配置模型和 adapter | 自动预测与显式预测二选一。用前门触发命令，核对实际地址。显式容量需使用对应实例 RALF |
+| 把 DMA 挂到现有 RAL | 按 `verification/dv/ral/RAL.md` 配置模型和 adapter | 自动预测与显式预测二选一。用前门触发命令，核对实际地址。默认示例假定 128 MiB 槽宽 |
+
+**更换窗口后先核对 RAL。** 显式容量实例须用导出的 RALF 重新生成模型，重配前门映射和测试中的期望地址。8 MiB 示例的 IN、OUT 的 DDR_LO 分别在 `0x20008` 和 `0x40008`。DV 包里的 `ring_ral_pkg.sv` 自检固定使用默认地址，`dma_backdoor.svh` 按地址位 [32:27] 选通道。两者都不能直接用于这个实例。先在前门核对两组偏移与 PAGE_7，再决定是否单独适配后门。
 
 1. 一个 DUT 使用同一份 `ring_config`。设定系统基址、DDR 闭区间、目标位图和模式。显式配置时，在导入 `ring_dv_pkg::*` 的作用域包含[导出](capacity.md)的 `rb_capacity.svh` 并调用 `apply_ring_capacity(cfg)`。再按权限设 `cfg.targets`。例中 4 和 7 都开放时为 `64'h90`。
-2. 主动模式 `UVM_ACTIVE` 把 `ring_cpu.access` 接到已有 AXI 激励，`ring_memory.access` 接到 DUT 使用的 DDR。被动模式 `UVM_PASSIVE` 不绑定这两个回调，由上层产生事务。不要让预装和读回各自访问独立的 DDR 副本。
-3. 检查 `cfg.valid()`，主动访问为每个 DUT 共享一个 `ring_api`。外部 CPU 主机也要参与同一套选页互斥。复位后丢弃已取消的队列项。核对每次返回值，避免将错误读出的零当成有效数据。
+2. 主动模式 `UVM_ACTIVE` 须为 `cfg.signals` 提供 `ring_state` 实例，实现 `in_reset()`、复位代数 `epoch()` 和稳定的两位 `irq()`。把 `cfg.cpu` 的 `ring_cpu.access` 接到已有 AXI 激励，`ring_memory.access` 接到 DUT 使用的 DDR。被动模式 `UVM_PASSIVE` 不绑定这两个回调，由上层产生事务。不要让预装和读回各自访问独立的 DDR 副本。
+3. 检查 `cfg.valid()`。被动模式这里只检查 CPU 和 DDR 回调为空，还要独立核实地址和权限。主动访问为每个 DUT 共享一个 `ring_api`。外部 CPU 主机也要参与同一套选页互斥。复位后丢弃已取消的队列项。核对每次返回值，避免将错误读出的零当成有效数据。
 
 ## 先证明检查器能报错
 
 需要已配置的 VCS 和 UVM 1.2。从 DV 根目录运行
 
 ```bash
+set -e
 SEED=1 bash verification/dv/run.sh smoke
 bash verification/dv/run.sh contracts
 SEED=1 bash verification/dv/run.sh matrix

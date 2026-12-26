@@ -74,7 +74,7 @@ def examples():
             if key in cases:
                 raise ValueError(f"duplicate example: {key}")
             expected = re.findall(r"(?:^|`)(PASS [^`\n]+)", section, re.M)
-            if len(expected) != (3 if key == "dma" else 1):
+            if len(expected) != (4 if key == "dma" else 1):
                 raise ValueError(f"{path.name}: check the expected PASS output for {key}")
             if key == "start" and (command not in home or expected[0] not in home):
                 raise ValueError("README.md differs from start.md")
@@ -82,6 +82,32 @@ def examples():
     if set(cases) != set(CASES):
         raise ValueError(f"missing or unknown examples: {set(CASES) ^ set(cases)}")
     return cases
+
+
+def compile_programming_examples():
+    def snippets(page):
+        return re.findall(r"```c\n(.*?)\n```", (GUIDE / page).read_text(), re.S)
+
+    config, direct = snippets("software.md")
+    listing, = snippets("dma.md")
+    source = f"""
+#include "ring_dma_driver.h"
+extern const struct rb_dma_ops ops;
+extern int in_bus;
+{config}
+enum rb_dma_result single(void) {{
+    {direct}
+    return rc;
+}}
+enum rb_dma_result submit(uint8_t *table) {{
+    {listing}
+    return rc;
+}}
+"""
+    subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                    "-Isw", "-fsyntax-only", "-x", "c", "-"],
+                   input=source, text=True, cwd=ROOT, check=True)
+    print("PASS C11 driver and descriptor snippets")
 
 
 def run(key, command, expected):
@@ -92,6 +118,11 @@ def run(key, command, expected):
                                 stdout=subprocess.PIPE, text=True, check=False)
     print(result.stdout, end="")
     result.check_returncode()
+    if key == "dma":
+        recovery = (GUIDE / "recovery.md").read_text()
+        trace = re.search(r"```text\n(IN status=.*?)\n```", recovery, re.S)
+        if not trace or trace[1] + "\n" not in result.stdout:
+            raise ValueError("recovery.md differs from the DMA status snapshots")
     for line in expected:
         if not any(s == line or (key == "page" and s.startswith(line + " cycles="))
                    for s in result.stdout.splitlines()):
@@ -108,9 +139,13 @@ def main():
         registers(args.update)
         cases = examples()
         print("PASS manual links, board parameters, DMA offsets, fields and RALF")
-        for key in CASES:
-            if (args.export if key == "export" else args.run):
-                run(key, *cases[key])
+        if args.run:
+            compile_programming_examples()
+            for key in CASES:
+                if key != "export":
+                    run(key, *cases[key])
+        if args.export:
+            run("export", *cases["export"])
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
 
