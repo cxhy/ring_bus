@@ -7,7 +7,9 @@
 | 桥配置 | 编译和包含的文件 |
 | --- | --- |
 | 默认窗口，未指定 `DEVICES` | 按 C11 编译 [ring_dma_driver.c](../../sw/ring_dma_driver.c)。C 和 C++ 调用方包含 [ring_dma_driver.h](../../sw/ring_dma_driver.h)，该头文件引入 [ring_dma.h](../../sw/ring_dma.h) |
-| 显式指定 `DEVICES` | 按[容量配置](capacity.md)导出实际实例。在同一输出目录编译驱动并使用配套头文件。调用方另包含 `rb_capacity.h`，用 `rb_capacity_prepare` 检查物理范围 |
+| 显式指定 `DEVICES` | 按[容量配置](capacity.md)导出实际实例。在同一输出目录编译驱动并使用配套头文件。C11 调用方另包含 `rb_capacity.h`，用 `rb_capacity_prepare` 检查物理范围 |
+
+生成的 `rb_capacity.h` 使用 C 的指定下标初始化，G++ 14.2 以 C++17 编译时会拒绝它。需要在 C++ 中调用容量助手时，把调用封装在 C11 文件中，并给包装函数声明 C 链接。
 
 两套文件的名称相同。混用时，软件可能把启动写发到错误的节点。用 `rb_dma_offset(channel, reg)` 计算相对 CPU 窗口起点的字节偏移。默认配置下 `rb_dma_offset(RB_DMA_IN, RB_STATUS)` 为 `0x08000004`。显式配置请按实例核对[寄存器地址](registers.md)。
 
@@ -41,7 +43,7 @@
 
 首次使用前清零上下文。示例用静态初始化完成这一步。`ops` 是平台已实现的回调表，`in_bus` 是平台为 IN 准备的上下文。两者须长期有效。
 
-```text
+```c
 static struct rb_dma_driver in = {
 	.ops = &ops, .bus = &in_bus, .channel = RB_DMA_IN,
 	.nodes = 5, .targets = UINT64_C(1) << 4,
@@ -55,7 +57,7 @@ static struct rb_dma_driver in = {
 
 准备好源数据后，在函数内调用以下代码。它从 DDR 字节地址 `0x100000020` 取 32 字节，写到节点 4 的物理字地址 4096。给每次调用单独留出快照空间，不能与表和数据重叠。
 
-```text
+```c
 struct rb_dma_job job = {.mode = RB_DIRECT};
 struct rb_dma_snapshot snapshot = {0};
 enum rb_dma_result rc = RB_INVALID;

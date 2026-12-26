@@ -5,13 +5,13 @@
 ## 找到工作目录
 
 - Git 检出使用含 `rtl/`、`verification/` 的仓库根目录。用 `git rev-parse HEAD` 记录版本。
-- 若拿到独立 IP 包，在只含这一版归档与摘要的目录执行以下三步。把 `REVISION` 与提供方给出的完整提交号比对。另有 DV 包时也要[验配](verify.md)。
+- 若拿到独立 IP 包，在只含这一版归档与摘要的目录用 Bash 执行以下命令。把 `REVISION` 与提供方给出的完整提交号比对。另有 DV 包时也要[验配](verify.md)。
 
 ```bash
-sha256sum --check --strict ring_bus-*.tar.gz.sha256
-tar -xzf ring_bus-*.tar.gz
-cd ring_bus-*/
-cat REVISION
+sha256sum --check --strict ring_bus-*.tar.gz.sha256 &&
+tar -xzf ring_bus-*.tar.gz &&
+cd ring_bus-*/ &&
+cat REVISION &&
 sha256sum --check --strict --quiet SHA256SUMS
 ```
 

@@ -4,23 +4,23 @@
 
 ## 运行示例
 
-按[快速开始](start.md)准备仿真工具。在 IP 根目录执行以下命令。
+按[快速开始](start.md)准备仿真工具，另需 Python 3.10+、GCC、awk、sed、grep 和 cmp。在 IP 根目录执行以下命令。
 
 <!-- check: dma -->
 ```bash
 bash examples/dma/run.sh
 ```
 
-脚本先运行[集成用例](../../verification/ip_review/integration/run.sh)，再运行[列表失败后的补写示例](../../examples/dma/recover.cpp)。等脚本退出码为 0，并核对以下结果。集成用例还会测试其他节点和参数，输出中没有单独的选项标题。
+[脚本](../../examples/dma/run.sh)先运行[集成用例](../../verification/ip_review/integration/run.sh)，再用该次构建的主机单独运行一次 `+list`，最后运行[列表失败后的补写示例](../../examples/dma/recover.cpp)。等脚本退出码为 0，并核对以下结果。集成用例还会测试其他节点和参数。
 
 | 场景 | 日志片段 | 验证内容 |
 | --- | --- | --- |
 | 节点 4，`+reset` | `PASS pending R and B each kept in reset for 256 clocks, then canceled` | 分别保留旧 R 和旧 B，取消后恢复传输 |
 | 节点 4，`+partial` | `PASS third word failed, two committed, progress=0, snapshot before W1C` | 单任务 IN 的第三字报错。撤销注错并复位后，再做完整往返 |
-| 节点 4，`+list` | `DMA_IN=32 DMA_OUT=32 IRQ_W1C=2` | 两个方向各读取一个描述符，检查 CPU 读回和 DDR 写数据 |
+| 节点 4，`+list` | `PASS node 4 +list round trip, DMA_IN=32 DMA_OUT=32 IRQ_W1C=2` | 两个方向各读取一个描述符，检查 CPU 读回和 DDR 写数据 |
 | 节点 3，列表补写 | `PASS list recovery: 2 committed, 6 repaired, 8 returned` | 用可安全读回的 RAM 验证前两字已提交，再单独补写后六字 |
 
-多个场景都会打印相同的往返结果。按脚本顺序，第三字报错日志之后的第一条含 `target=4` 的成功记录 是单任务重跑，下一条是列表往返。[host.cpp](../../verification/ip_review/integration/host.cpp) 用 `use_list` 选择模式，核对列表往返的 `dut.fetched == 2`，单任务则要求为 0。以下步骤对应节点 4 的 `+list`。
+多个场景都会打印相同的往返结果。请核对单独一行的 `node 4 +list round trip`，不能凭任意一条 `target=4` 判断列表测试成功。[host.cpp](../../verification/ip_review/integration/host.cpp) 用 `use_list` 选择模式，核对列表往返的 `dut.fetched == 2`，单任务则要求为 0。以下步骤对应节点 4 的 `+list`。
 
 ## 准备表和载荷
 
@@ -48,7 +48,7 @@ bash examples/dma/run.sh
 
 以下 C11 片段使用默认配置下的 `in` 上下文。调用前让 `uint8_t *table` 指向已分配的表。保留映射和存储，直到驱动交还所有权。
 
-```text
+```c
 struct rb_dma_desc desc;
 struct rb_dma_job job = {
 	.mode = RB_LIST, .table = table,

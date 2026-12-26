@@ -4,7 +4,7 @@
 
 ## 跑一次读写
 
-按[快速开始](start.md)准备 Verilator，在仓库根目录运行[示例脚本](../../examples/node/run.sh)。
+按[快速开始](start.md)准备 Verilator，在 IP 根目录运行[示例脚本](../../examples/node/run.sh)。
 
 <!-- check: node -->
 ```bash
