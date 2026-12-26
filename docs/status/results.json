@@ -1,0 +1,384 @@
+{
+  "source": "d4cf13b476805de5c8d3b89e08e9a722c76cb849",
+  "sha256": {
+    "rtl/axi4/axi4_ring_dma.f": "a67d78fd29e9c8f8814d34798ee985ab1d975133c85e189e358a21392acb8ca4",
+    "sw/ring_dma.h": "2ac3676b6a93840ab9a7aebd6ed285591110a87aaf357c55fa34ed8deb1de234",
+    "verification/axi4/axi4_tb.sv": "b062a61cbeda10af09debbc30a27dfa35096e308d2a3aea4302551075e79157b",
+    "verification/axi4/bus.hpp": "b6cb7638ffffc9402bed00cb7e1e0aa2bfc848443283b2337e04dd7ea69054e5",
+    "verification/axi4/regression.cpp": "592d574d3408fad0ffd17f55e5beda3b178f91950cc1839169ed480d4cb410df",
+    "rtl/node_biu.sv": "405dc10459739bdc1514b8637907597be8cb9071ea323e9cb31cdb6714b6328d",
+    "rtl/axi_dma/axi_ring_cpu.sv": "6345e62f89173cb6668e292a9d2234bd5e780fc3e5a6c82053ec2e8fec353469",
+    "rtl/axi_dma/axi_ring_reader.sv": "e9314b3bff75bd51cbecbfb2e0e8047a88436f63744ae6cbeaf05863f5331693",
+    "rtl/axi_dma/axi_ring_writer.sv": "c444eb8e80bf1e0ff7be78e6bd5518aa81fe96c587ab3b2963aa17e017599a05",
+    "rtl/axi_dma/axi_ring_channel.sv": "f5159607c975bc86e8d1ed24d6a19720f7a46872e90478235b1a133a314b1d03",
+    "rtl/axi_dma/axi_ring_dma.sv": "a5ae295933acf62b2a76846c776e59508439c5a2b79c6277f672f8eb29e32756",
+    "rtl/axi4/axi4_ring_slave.sv": "a25f14d8962b4b507b38e4cbad9aea9672fa6c94c37bfde8f7cf0a4e598e075b",
+    "rtl/axi4/capacity.sv": "48fad3a195e666d98d03b5f7457fd9573324e018f2e0e4f37c0b8cfc5d759982",
+    "rtl/axi4/axi4_ring_dma.sv": "02735c828b7bc13f659e0037cd0359211a8c0387e7686a7d20ad0aa63cf16ce9",
+    "verification/uvmf/check_writer.sh": "ef4d845a437bc9db3f95c34547783707c9eb7f87153699b4f23b998d4250a4c9",
+    "verification/uvmf/negative.sh": "7787387a627d41d2fe5f0fe5686402c8478476445d492f1c392238f19cfa24ff",
+    "verification/uvmf/rb_bfm.svh": "7353420e3ba39789f0d8ea591832838d20c1c48e79c9382943383f7a929b811f",
+    "verification/uvmf/rb_check.sv": "27c879e5c499cfe83ec14b661742b09227995e129444a769c4b399528bc4252e",
+    "verification/uvmf/rb_cpu_cases.svh": "6ce4e1a0d9d26fe5d0a4e73d551984d263c802d9610273727bbfbc6faf033cd7",
+    "verification/uvmf/rb_dma.svh": "4bfc2c83392143a26fc5dff8524c65bf5280f291161b0f2e461d362afb8cb017",
+    "verification/uvmf/rb_dma_cases.svh": "9dde5f3841b09fef6e5cf92fb831b343116ee038f56a430ecf2d57c4aedbc796",
+    "verification/uvmf/rb_faults.svh": "292968f62a5f5ab445a1be3885371578b0dfd9b20b46a8f03f3448f3a951509d",
+    "verification/uvmf/rb_io.sv": "b337dd7398e59fba498bb224a062205553c694b2c4d0d79267462f6c09d76b10",
+    "verification/uvmf/rb_links.svh": "d36fa7c833a6f1b449f29c42203a31607c78a99e8c22bf776f92720733864bad",
+    "verification/uvmf/rb_peer_cases.svh": "c1ed1ab85f27cb7578eb8d3323a8e1a152b1908e77328bf753277546731d9e98",
+    "verification/uvmf/rb_recovery.svh": "38ea1abf34db82251bbfdccf24224d286d280890821f872071e86c57a9f1c6de",
+    "verification/uvmf/rb_test_pkg.sv": "fc7a9d4093c9557970ffadbcba635ba95cb4c44981804f5a0baa4f1833b79798",
+    "verification/uvmf/rb_timeout.svh": "8684e39fc980d407d1e028ef97abe29f24a7edfbc179d4f8f6dd3ba3715dbbd6",
+    "verification/uvmf/rb_top.sv": "1e2cc7d2fb6555ae1b55d2daf2bef1ef8544e2d1954debe9f4cf042355a8f5cd",
+    "verification/uvmf/ring_vip_pkg.sv": "dc88af6c0b182af7fc62c045754c742e5c9bd177d2067c223bd1dc8fa374f552",
+    "verification/uvmf/run.sh": "91a6a731add56610d9c8b076ac5c3baef78e35a8d07dbdd0bba83d0aeb04d5bb",
+    "verification/uvmf/writer_tb.sv": "980f612c4e55ce89bb5cbd1f8b4936792db5d8a0ea48f11053995e03ad8c5537",
+    "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "integration/axi4_coverage.py": "e06d1f75414abed915b6240cc1678314bbeaf0e0ff682c74f5b96faf449f1c4d"
+  },
+  "verilator": {
+    "by_file": {
+      "rtl/axi4/axi4_ring_slave.sv": {
+        "branch": [
+          38,
+          46
+        ],
+        "line": [
+          23,
+          28
+        ]
+      },
+      "rtl/axi_dma/axi_ring_channel.sv": {
+        "branch": [
+          116,
+          160
+        ],
+        "line": [
+          102,
+          136
+        ]
+      },
+      "rtl/axi_dma/axi_ring_cpu.sv": {
+        "branch": [
+          36,
+          38
+        ],
+        "line": [
+          5,
+          5
+        ]
+      },
+      "rtl/axi_dma/axi_ring_reader.sv": {
+        "branch": [
+          15,
+          16
+        ],
+        "line": [
+          5,
+          5
+        ]
+      },
+      "rtl/axi_dma/axi_ring_writer.sv": {
+        "branch": [
+          10,
+          10
+        ],
+        "line": [
+          4,
+          4
+        ]
+      },
+      "rtl/node_biu.sv": {
+        "branch": [
+          275,
+          448
+        ],
+        "line": [
+          178,
+          276
+        ]
+      }
+    },
+    "hit_total": {
+      "branch": [
+        490,
+        718
+      ],
+      "line": [
+        317,
+        454
+      ]
+    },
+    "seeds": [
+      301,
+      302,
+      303
+    ],
+    "version": "Verilator 5.052 2026-09-05 rev v5.052"
+  },
+  "vcs": {
+    "pins0": {
+      "runs": [
+        {
+          "seed": 1,
+          "checks": 6596,
+          "tasks": 103
+        },
+        {
+          "seed": 184,
+          "checks": 6604,
+          "tasks": 103
+        },
+        {
+          "seed": 2026,
+          "checks": 6498,
+          "tasks": 103
+        },
+        {
+          "seed": 42,
+          "checks": 6609,
+          "tasks": 103
+        },
+        {
+          "seed": 65535,
+          "checks": 6616,
+          "tasks": 103
+        }
+      ],
+      "DUT": {
+        "line": [
+          974,
+          1123
+        ],
+        "branch": [
+          555,
+          678
+        ],
+        "toggle": [
+          15630,
+          25058
+        ],
+        "fsm": [
+          110,
+          168
+        ]
+      },
+      "covergroups": {
+        "cpu_cg": [
+          16,
+          16
+        ],
+        "outcome_cg": [
+          20,
+          20
+        ],
+        "fault_cg": [
+          15,
+          15
+        ],
+        "task_cg": [
+          14,
+          14
+        ],
+        "split_cg": [
+          14,
+          14
+        ]
+      },
+      "fixture_assertions": [
+        77,
+        88
+      ],
+      "branch_instances": {
+        "rb_top.fixture.dut": [
+          4,
+          4
+        ],
+        "rb_top.fixture.dut.slave": [
+          31,
+          38
+        ],
+        "rb_top.fixture.dut.core.cpu": [
+          30,
+          32
+        ],
+        "rb_top.fixture.dut.core.cpu.cpu_node": [
+          81,
+          116
+        ],
+        "rb_top.fixture.dut.core.dma_in": [
+          110,
+          117
+        ],
+        "rb_top.fixture.dut.core.dma_in.dma_node": [
+          83,
+          116
+        ],
+        "rb_top.fixture.dut.core.dma_out": [
+          110,
+          117
+        ],
+        "rb_top.fixture.dut.core.dma_out.dma_node": [
+          84,
+          116
+        ],
+        "rb_top.fixture.dut.core.reader": [
+          12,
+          12
+        ],
+        "rb_top.fixture.dut.core.writer": [
+          10,
+          10
+        ]
+      },
+      "urg_exit": 1,
+      "branch_mapping": "Review changed VDB module shapes"
+    },
+    "pins1024": {
+      "runs": [
+        {
+          "seed": 1,
+          "checks": 19056,
+          "tasks": 107
+        },
+        {
+          "seed": 184,
+          "checks": 19064,
+          "tasks": 107
+        },
+        {
+          "seed": 2026,
+          "checks": 18958,
+          "tasks": 107
+        },
+        {
+          "seed": 42,
+          "checks": 19069,
+          "tasks": 107
+        },
+        {
+          "seed": 65535,
+          "checks": 19076,
+          "tasks": 107
+        }
+      ],
+      "DUT": {
+        "line": [
+          974,
+          1123
+        ],
+        "branch": [
+          555,
+          678
+        ],
+        "toggle": [
+          15666,
+          25058
+        ],
+        "fsm": [
+          110,
+          168
+        ]
+      },
+      "covergroups": {
+        "cpu_cg": [
+          16,
+          16
+        ],
+        "outcome_cg": [
+          20,
+          20
+        ],
+        "fault_cg": [
+          15,
+          15
+        ],
+        "task_cg": [
+          14,
+          14
+        ],
+        "split_cg": [
+          14,
+          14
+        ]
+      },
+      "fixture_assertions": [
+        78,
+        88
+      ],
+      "branch_instances": {
+        "rb_top.fixture.dut": [
+          4,
+          4
+        ],
+        "rb_top.fixture.dut.slave": [
+          31,
+          38
+        ],
+        "rb_top.fixture.dut.core.cpu": [
+          30,
+          32
+        ],
+        "rb_top.fixture.dut.core.cpu.cpu_node": [
+          81,
+          116
+        ],
+        "rb_top.fixture.dut.core.dma_in": [
+          110,
+          117
+        ],
+        "rb_top.fixture.dut.core.dma_in.dma_node": [
+          83,
+          116
+        ],
+        "rb_top.fixture.dut.core.dma_out": [
+          110,
+          117
+        ],
+        "rb_top.fixture.dut.core.dma_out.dma_node": [
+          84,
+          116
+        ],
+        "rb_top.fixture.dut.core.reader": [
+          12,
+          12
+        ],
+        "rb_top.fixture.dut.core.writer": [
+          10,
+          10
+        ]
+      },
+      "urg_exit": 1,
+      "branch_mapping": "Review changed VDB module shapes"
+    },
+    "svt5": {
+      "runs": [
+        {
+          "seed": 1,
+          "checks": 5069,
+          "tasks": 96
+        },
+        {
+          "seed": 184,
+          "checks": 5111,
+          "tasks": 96
+        },
+        {
+          "seed": 2026,
+          "checks": 5125,
+          "tasks": 96
+        },
+        {
+          "seed": 42,
+          "checks": 5271,
+          "tasks": 96
+        },
+        {
+          "seed": 65535,
+          "checks": 5087,
+          "tasks": 96
+        }
+      ]
+    }
+  }
+}
