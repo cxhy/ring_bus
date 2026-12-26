@@ -7,3 +7,25 @@ proxieddb/
 
 # Local instructions
 /*.override.md
+
+# Generated build and simulation files
+__pycache__/
+*.py[cod]
+*.o
+*.so
+obj_dir/
+csrc/
+simv
+simv.daidir/
+ucli.key
+verdiLog/
+novas.conf
+novas.rc
+*.log
+*.vcd
+*.fst
+*.fsdb
+*.vpd
+*.wlf
+*.vdb/
+core.[0-9]*
