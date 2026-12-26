@@ -28,9 +28,12 @@ BASE_SHAPES = {
 BRIDGE_SHAPES = dict(BASE_SHAPES, cpu_node="1523909287", dma_node="1523909287",
                      dma_in="3351464924", dma_out="3351464924")
 MIN4_SHAPES = dict(BRIDGE_SHAPES, dma_in="1846057062", dma_out="1846057062")
-# branches.tsv uses the pre-min4 numbering. Only these three DMA specs have
-# unreachable vectors. Their expression checksums are unchanged in both VDBs.
-DMA_SPECS = {"8": ("10", "3276181290"), "11": ("13", "4217669620"), "12": ("14", "1103868717")}
+J_SHAPES = dict(BRIDGE_SHAPES, dma_in="4238698760", dma_out="4238698760")
+BRIDGE_SPECS = {"8": ("8", "3276181290"), "11": ("11", "4217669620"), "12": ("12", "1103868717")}
+MIN4_SPECS = {"8": ("10", "3276181290"), "11": ("13", "4217669620"), "12": ("14", "1103868717")}
+J_SPECS = {"8": ("12", "3013079597"), "11": ("16", "4217669620"), "12": ("17", "1103868717")}
+J_FSM_BITS = {"10": "8", "11": "9", "12": "10", "16": "14", "17": "15",
+              "19": "17", "20": "18", "21": "19"}
 
 
 def conditions():
@@ -67,20 +70,22 @@ def uncovered(path):
             for vector in spec.iter("branch_vector")
         ]
 
-    if set(MIN4_SHAPES.values()) <= definitions.keys():
-        shapes, count = MIN4_SHAPES, 656
-    elif set(BRIDGE_SHAPES.values()) <= definitions.keys():
-        shapes, count = BRIDGE_SHAPES, 648
-    elif set(BASE_SHAPES.values()) <= definitions.keys():
-        shapes, count = BASE_SHAPES, 639
+    for shapes, count, specs in (
+        (J_SHAPES, 674, J_SPECS),
+        (MIN4_SHAPES, 656, MIN4_SPECS),
+        (BRIDGE_SHAPES, 648, BRIDGE_SPECS),
+        (BASE_SHAPES, 639, {}),
+    ):
+        if set(shapes.values()) <= definitions.keys():
+            break
     else:
         raise ValueError("Review changed VDB module shapes")
-    if shapes in (BRIDGE_SHAPES, MIN4_SHAPES):
+    if specs:
         checksums = {spec.get("id"): spec.get("chksum")
                      for block in shape.iter("branch_def") if block.get("chksum") == shapes["dma_in"]
                      for spec in block.iter("branch_spec")}
-        for old, (new, digest) in DMA_SPECS.items():
-            if checksums.get(new if shapes == MIN4_SHAPES else old) != digest:
+        for old, (new, digest) in specs.items():
+            if checksums.get(new) != digest:
                 raise ValueError(f"Changed DMA branch expression {old}")
     merged = {}
     tests = sorted((root / "testdata").glob("seed_*"))
@@ -114,12 +119,15 @@ def uncovered(path):
 if __name__ == "__main__":
     expected = set(conditions())
     total, missing = uncovered(Path(sys.argv[1]))
-    if total == 656:
+    if total in (656, 674):
+        specs = J_SPECS if total == 674 else MIN4_SPECS
         for scope, vector in list(expected):
             if scope in (SCOPES["in"], SCOPES["out"]):
                 spec, bit = vector.split(".")
                 expected.remove((scope, vector))
-                expected.add((scope, DMA_SPECS[spec][0] + "." + bit))
+                if total == 674 and spec == "8":
+                    bit = J_FSM_BITS[bit]
+                expected.add((scope, specs[spec][0] + "." + bit))
     if total == 639:
         expected = {(scope, v) for scope, v in expected if not v.startswith("13.")}
     if expected != missing:

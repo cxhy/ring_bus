@@ -49,7 +49,7 @@ module axi_ring_channel #(
 
     assign csr = {csr_word, 2'b00};
     assign busy = state != IDLE;
-    assign start = csr_write && csr == CTRL && csr_wdata[0];
+    assign start = csr_write && (csr == CTRL && csr_wdata[0]);
     assign irq = irq_enable && pending;
 
     // node_biu checks permission before issuing the single register strobe.
@@ -115,7 +115,8 @@ module axi_ring_channel #(
     logic list_mode, reserved;
     logic [5:0] target;
     logic [31:0] remaining;
-    logic [64:0] list_end, ddr_end;
+    logic [36:0] list_low;
+    logic [32:0] ddr_low;
     logic [30:0] ring_end;
     logic bad_list, bad_task;
     logic [3:0] block_words, planned_words;
@@ -127,17 +128,23 @@ module axi_ring_channel #(
     logic [255:0] rsp_rdata;
     logic block_ok, last_block, more_entries, finish;
 
-    assign desc_addr = desc_base + {44'd0, desc_index, 4'd0};
-    assign list_end = {1'b0, desc_base} + {29'd0, desc_count, 4'd0};
+    logic [16:0] desc_low;
+    assign desc_low = {1'b0, desc_base[19:4]} + {1'b0, desc_index};
+    assign desc_addr = {desc_low[16] ? desc_base[63:20] + 44'd1 : desc_base[63:20],
+                        desc_low[15:0], desc_base[3:0]};
+    // An exclusive DDR end at 2^64 is legal for both list and payload.
+    assign list_low = {1'b0, desc_base[35:0]} + {1'b0, desc_count, 4'd0};
     assign bad_list = desc_base[3:0] != 0 || desc_count == 0 ||
-                      desc_count > 32'd65535 || list_end > {1'b1, 64'b0};
+                      desc_count > 32'd65535 ||
+                      (&desc_base[63:36] && list_low[36] && |list_low[35:0]);
 
-    assign ddr_end = {1'b0, ddr} + {33'd0, remaining};
+    assign ddr_low = {1'b0, ddr[31:0]} + {1'b0, remaining};
     assign ring_end = {6'd0, ring_word} + {1'b0, remaining[31:2]};
     assign bad_task = reserved || target < 6'd3 || target >= 6'(NODES) ||
                       ddr[1:0] != 0 || remaining == 0 || remaining[1:0] != 0 ||
-                      ddr_end > {1'b1, 64'b0} || ring_end > {6'd1, 25'b0} ||
-                      (ring_word[24:12] == 0 && remaining != 32'd4);
+                      (ring_word[24:12] == 0 && remaining != 32'd4) ||
+                      ring_end > {6'd1, 25'b0} ||
+                      (&ddr[63:32] && ddr_low[32] && |ddr_low[31:0]);
 
     // Both transports use the same block. The two page sizes differ.
     assign by_length = |remaining[31:5] ? 4'd8 : {1'b0, remaining[4:2]};
@@ -147,6 +154,10 @@ module axi_ring_channel #(
     assign planned_words = by_length < by_page ? by_length : by_page;
     assign cmd_len = 3'(block_words - 4'd1);
     assign block_bytes = {26'b0, block_words, 2'b0};
+    logic [4:0] offset;
+    logic [63:0] following;
+    assign offset = {1'b0, ddr[5:2]} + {1'b0, block_words};
+    assign following = {offset[4] ? ddr[63:6] + 58'd1 : ddr[63:6], offset[3:0], ddr[1:0]};
     assign last_block = remaining == block_bytes;
     assign more_entries = list_mode && desc_index + 16'd1 < desc_count[15:0];
 
@@ -162,18 +173,18 @@ module axi_ring_channel #(
         fault = OK;
         block_ok = 1'b0;
         case (state)
-            IDLE: if (start) next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
+            IDLE: ;
             CHECK_LIST: begin
+                next_state = FETCH;
                 if (bad_list) fault = INVALID;
-                else next_state = FETCH;
             end
             FETCH: if (read_beat && read_last) begin
                 if (read_error) fault = FETCH_ERROR;
                 else next_state = PLAN;
             end
             PLAN: begin
+                next_state = OUT ? COMMAND : LOAD;
                 if (bad_task) fault = INVALID;
-                else next_state = OUT ? COMMAND : LOAD;
             end
             LOAD: if (!OUT && read_beat && read_last) begin
                 if (read_error) fault = PAYLOAD_ERROR;
@@ -196,8 +207,11 @@ module axi_ring_channel #(
             else next_state = more_entries ? FETCH : IDLE;
         end
         if (fault != OK) next_state = IDLE;
+
+        finish = busy && next_state == IDLE;
+        if (state == IDLE && start)
+            next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
     end
-    assign finish = busy && next_state == IDLE;
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
@@ -241,7 +255,7 @@ module axi_ring_channel #(
                     progress <= '0;
                 end else progress <= progress + block_bytes;
                 if (!last_block) begin
-                    ddr <= ddr + {32'b0, block_bytes};
+                    ddr <= following;
                     ring_word <= ring_word + {21'b0, block_words};
                     remaining <= remaining - block_bytes;
                 end
@@ -297,6 +311,18 @@ module axi_ring_channel #(
     always_ff @(posedge clk) if (rst_n) begin
         if (start) assert (!busy);
         if (read_beat) assert (read_req);
+        if (state == CHECK_LIST)
+            list_known: assert (!$isunknown({desc_base, desc_count}))
+                else $fatal(1, "%m unknown descriptor base or count");
+        if (state == PLAN)
+            task_known: assert (!$isunknown({ddr, remaining, target, ring_word, reserved}))
+                else $fatal(1, "%m unknown DMA task");
+        if (read_req || store_req)
+            burst_known: assert (!$isunknown({burst_addr, burst_len}))
+                else $fatal(1, "%m unknown burst address or length");
+        if (block_ok && !last_block)
+            next_ddr_known: assert (!$isunknown(following))
+                else $fatal(1, "%m unknown next DDR address");
         if (state == COMMAND || state == STORE || state == LOAD) begin
             assert (block_words >= 1 && block_words <= 8);
             assert (block_bytes <= remaining);
