@@ -30,14 +30,32 @@ endtask
 | 配置项 | 上层提供的资源或约束 |
 | --- | --- |
 | `mode` | 默认 `UVM_PASSIVE`，此时 `cpu`、`mem` 留空，观测走上层 monitor。使用 API 发起访问时设为 `UVM_ACTIVE`。 |
-| `nodes`、`targets` | `nodes` 为 4 至 63，位图仅置位已接入并允许访问的业务节点 3 至 `nodes-1`。每个节点内部合法页、寄存器权限与读写副作用由调用方确认。 |
-| `base` | 4 KiB 对齐的 64 位 CPU 系统字节基址，完整 8 GiB 桥窗口不能回绕。CPU 回调收到 `base + (node << 27) + (first << 2)`，已含基址。驱动局部 33 位从口前先确认命中，再减基址。 |
+| `nodes`、`targets` | `nodes` 为 4 至 63，位图仅置位已接入并允许访问的业务节点 3 至 `nodes-1`。使用显式容量表时，只能选表中有容量的节点。节点内部权限、空洞和读写副作用由调用方确认。 |
+| `window_bytes` | CPU 窗口大小，取 1 MiB 至 8 GiB 的二次幂，默认 8 GiB。 |
+| `capacity_bytes` | `bit [63:0][27:0]`，按物理节点号索引。每个业务节点的容量含前 16 KiB 寄存器区，取 16 KiB 至 128 MiB 的二次幂。未列节点填零。默认全零表只适用于默认窗口，此时每个目标按 128 MiB 预检。 |
+| `base` | 4 KiB 对齐的 64 位 CPU 系统字节基址，整个 `window_bytes` 区间不能回绕。CPU 回调收到的地址已含基址。驱动局部从口前先确认命中，再减基址。 |
 | `m0_first..m0_last`、`m1_first..m1_last` | 两个 DDR 系统字节地址闭区间，首地址低两位为 0，末地址低两位为 3。分别供 M0 读和 M1 写，可重合，均须避开 CPU 窗口。上层负责额外的地址翻译和别名。 |
 | `cpu` | 实现 `ring_cpu.access`，或传入 `ring_seq_cpu cpu = new(seqr, signals)` 复用 `uvm_sequencer #(ring_bus_item)`。driver 在发出访问前检查 `req.canceled()`。过期返回 `RB_RESET`，禁止驱动。driver 在原 item 填入 `status` 和读数据后再 `item_done()`。使用其他 VIP 时在回调中调用其 sequence。 |
 | `mem` | 实现 `ring_memory.access`，接到与 DUT 共享的唯一 DDR 存储。留空仍可访问节点及执行单任务 DMA，此时由上层准备和核对 DDR。 |
 | `signals` | 实现 `ring_state`。返回同步复位状态 `in_reset()`、复位代数 `epoch()` 以及稳定的 `irq()[1:0]`，IN 对应 bit 0，OUT 对应 bit 1。 |
 
 两种 `access(wr, addr, data, status)` 都阻塞到单个 32 位字访问完成，`wr=1` 写，读通过 `inout data` 回填。DDR 地址直接传递。写成功返回前需要保证对应内容已对 DMA 可见。CPU 成功须有 OKAY 响应。适配器返回 `RB_OK`、`RB_BUS_ERROR` 或 `RB_RESET`，读数据含 X/Z 也按错误处理。地址、方向和计数均为二态类型，采样四态输入时应在转换前查 X/Z。
+
+## 对接实例容量
+
+将实例导出的 `rb_capacity.svh` 放入主机的 include 搜索路径。在导入 `ring_dv_pkg::*` 的主机包中包含该文件。下例允许访问节点 4 和 7。平台另行设置基址、DDR 范围、回调和模式。
+
+```systemverilog
+`include "rb_capacity.svh"
+function automatic void configure_board(ring_config cfg);
+    apply_ring_capacity(cfg);  // nodes, window_bytes, capacity_bytes
+    cfg.targets = 64'h90;
+endfunction
+```
+
+CPU、DMA 直接任务和列表都用节点内的物理字地址 `first`。API 先检查整段范围。越界返回 `RB_INVALID`，不访问总线或写表。DMA 目标字段保留原物理字地址。IN、OUT 寄存器组分别位于槽 1、2，槽宽 `T = window_bytes / 64`，节点槽起点为 `B = base + node*T`。
+
+CPU 访问节点时，令 `x = 4*first`、`H = T/2`。容量不超过 T 时，整段直映到 `B+x`。容量超过 T 时，窗口至少为 2 MiB。前 H 字节仍直映。其余每个字先向 `base + 4*node` 写入页号 `x/H` 的整数部分，等写响应成功后再访问 `B + H + x%H`。同一把 CPU 锁覆盖选页和该字的数据响应。选页失败或跨复位时停止本次调用。API 不缓存页号。其他 CPU 或 RAL 调用方须与 API 协调，避免在这两次访问之间切页。
 
 ## 调用表
 

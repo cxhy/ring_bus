@@ -21,6 +21,7 @@ if [[ $mode == contracts ]]; then
         verification/dv/example/contracts.sv > ../compile.log 2>&1 || { tail -35 ../compile.log; exit 1; }
     timeout -k 5s 120s ./simv -no_save > ../contracts.log 2>&1
     grep '^API PASS 67 checks' ../contracts.log
+    grep '^CAPACITY PASS 24 checks' ../contracts.log
     grep 'PASS TLM without pins or monitor' ../contracts.log
     grep -Eq '^UVM_ERROR[[:space:]]*:[[:space:]]+0$' ../contracts.log
     grep -Eq '^UVM_FATAL[[:space:]]*:[[:space:]]+0$' ../contracts.log

@@ -31,6 +31,9 @@ module contract_top;
         mock_state signals;
         mock_memory memory;
         ring_addr base;
+        ring_addr slot = 'h0800_0000;
+        ring_addr addresses[$];
+        ring_word values[$];
         ring_word m[ring_addr];
         bit in_use, freeze, drop, keep, badread;
         int count;
@@ -49,12 +52,15 @@ module contract_top;
             in_use = 1;
             #1ns;
             in_use = 0;
-            n = (addr-base)>>27;
+            n = (addr-base)/slot;
+            addresses.push_back(addr);
+            values.push_back(data);
             status = RB_OK;
             if (wr) begin
                 m[addr] = data;
+                if (n == 0 && drop) status = RB_BUS_ERROR;
                 if (n inside {1,2}) begin
-                    if (addr[26:0] == 0) begin
+                    if ((addr-base)%slot == 0) begin
                         if (drop) status = RB_BUS_ERROR;
                         m[addr+4] = freeze ? 1 : 2;
                         if (!freeze) begin
@@ -75,7 +81,7 @@ module contract_top;
                             signals.pins[n-1] = 1;
                         end
                     end
-                    if (addr[26:0] == 'h28 && !keep) begin
+                    if ((addr-base)%slot == 'h28 && !keep) begin
                         signals.pins[n-1] = 0;
                         m[addr] = 0;
                     end
@@ -271,6 +277,107 @@ module contract_top;
         $display("API PASS %0d checks",checks);
     endtask
 
+    task automatic exercise_capacity();
+        localparam ring_addr B = BASE+'h1000, SELECT7 = B+'h1c, DYNAMIC7 = B+'hf0000;
+        ring_job last = '{SRC,7,'hfffff,4};
+        ring_job over = '{DEST,7,'hfffff,8};
+        ring_job pair[] = '{last,over};
+        ring_word two[] = new[2], a[] = '{33}, b[] = '{44};
+        int start_checks = checks;
+        cfg = new;
+        bus = new;
+        memory = new;
+        bus.base = B; bus.slot = 'h20000;
+        bus.signals = signals; bus.memory = memory; bus.rst();
+        cfg.mode = UVM_ACTIVE; cfg.cpu = bus; cfg.signals = signals; cfg.mem = memory;
+        cfg.m0_first = B+'h800000; cfg.m1_first = SRC; cfg.m0_last = '1; cfg.m1_last = '1;
+        cfg.base = B; cfg.nodes = 8; cfg.targets = 'h90;
+        cfg.window_bytes = 'h800000;
+        check_api(!cfg.valid());
+        cfg.capacity_bytes[4] = 'h20000;
+        check_api(!cfg.valid());
+        cfg.capacity_bytes[7] = 'h400000;
+        check_api(cfg.valid());
+        cfg.m0_first -= 4;
+        check_api(!cfg.valid());
+        cfg.m0_first += 4;
+        cfg.window_bytes = 'h100000;
+        check_api(!cfg.valid());
+        cfg.window_bytes = 'h800000;
+        cfg.capacity_bytes[5] = 'h18000;
+        check_api(!cfg.valid());
+        cfg.capacity_bytes[5] = 0;
+        check_api(ring_config::valid_base(64'hffff_ffff_ff80_0000,cfg.window_bytes) &&
+                  !ring_config::valid_base(64'hffff_ffff_ff80_1000,cfg.window_bytes));
+        api = new(cfg);
+        api.reg_read(3,0,w,rc);
+        check_api(rc == RB_INVALID);
+        api.mem_read(4,'h7fff,two,rc);
+        check_api(rc == RB_INVALID && $isunknown(two[0]));
+        api.mem_write(7,'h100000,a,rc);
+        check_api(rc == RB_INVALID);
+        api.start(RB_IN,over,rc);
+        check_api(rc == RB_INVALID);
+        api.list_start(RB_OUT,DESC,pair,rc);
+        check_api(rc == RB_INVALID && !bus.count && !memory.hits);
+
+        api.mem_write(4,'h7fff,a,rc);
+        check_api(rc == RB_OK && bus.count == 1 && bus.m[B+'h9fffc] == 33);
+        two = '{11,22};
+        api.mem_write(7,'h3fff,two,rc);
+        check_api(rc == RB_OK && bus.count == 4 && bus.m[DYNAMIC7-4] == 11 &&
+                  bus.m[SELECT7] == 1 && bus.m[DYNAMIC7] == 22);
+        n = bus.count;
+        fork
+            api.mem_write(7,'h8000,a,rc);
+            begin #0.5ns; api.mem_write(7,'hc000,b,r2); end
+        join
+        check_api(rc == RB_OK && r2 == RB_OK && bus.count == n+4 &&
+                  bus.addresses[n] == SELECT7 && bus.values[n] == 2 &&
+                  bus.addresses[n+1] == DYNAMIC7 && bus.values[n+1] == 33 &&
+                  bus.addresses[n+2] == SELECT7 && bus.values[n+2] == 3 &&
+                  bus.addresses[n+3] == DYNAMIC7 && bus.values[n+3] == 44);
+        bus.m[DYNAMIC7+'hfffc] = 55;
+        api.mem_read(7,last.first,a,rc);
+        check_api(rc == RB_OK && a[0] == 55 && bus.m[SELECT7] == 63);
+        bus.drop = 1;
+        n = bus.count;
+        api.mem_read(7,'h4000,a,rc);
+        check_api(rc == RB_BUS_ERROR && bus.count == n+1 && $isunknown(a[0]));
+        bus.drop = 0;
+        fork
+            api.mem_write(7,'h4000,b,rc);
+            begin #0.5ns; bus.rst(); end
+        join
+        check_api(rc == RB_RESET && bus.count == n+2);
+
+        bus.m[SELECT7] = 47;
+        api.dma_in(last,1,r,rc);
+        check_api(rc == RB_OK && r.complete && bus.m[SELECT7] == 47 &&
+                  bus.m[B+'h20010] == 7 && bus.m[B+'h20014] == last.first);
+        api.irq_clear(RB_IN,rc);
+        check_api(rc == RB_OK);
+        pair[1] = '{DEST,4,'h7fff,4};
+        api.dma_list(RB_OUT,DESC,pair,1,r,rc);
+        check_api(rc == RB_OK && r.complete && bus.m[B+'h40000] == 3 &&
+                  memory.m[DESC+8] == ((7<<25)|'hfffff) && bus.m[SELECT7] == 47);
+        api.irq_clear(RB_OUT,rc);
+        check_api(rc == RB_OK);
+
+        cfg.window_bytes = 'h200000;
+        bus.slot = 'h8000;
+        cfg.capacity_bytes[7] = 'h8000000;
+        api = new(cfg);
+        api.mem_write(7,'h1ffffff,b,rc);
+        check_api(rc == RB_OK && bus.m[SELECT7] == 8191 && bus.m[B+'h3fffc] == 44);
+        over.first = 'h1ffffff;
+        over.bytes = 'hffff_fffc;
+        n = bus.count;
+        api.start(RB_OUT,over,rc);
+        check_api(rc == RB_INVALID && bus.count == n);
+        $display("CAPACITY PASS %0d checks",checks-start_checks);
+    endtask
+
     class custom_traffic extends uvm_test;
         `uvm_component_utils(custom_traffic)
         uvm_analysis_port #(ring_event) ap;
@@ -289,6 +396,7 @@ module contract_top;
         task run_phase(uvm_phase phase);
             phase.raise_objection(this);
             exercise_api();
+            exercise_capacity();
             sb.predict(DDR_W,0,'h75,0,1);
             sb.predict(DDR_B);
             sb.cancel_on_reset(DDR_B,1);

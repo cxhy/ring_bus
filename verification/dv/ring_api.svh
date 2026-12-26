@@ -29,8 +29,10 @@ class ring_api extends uvm_object;
     endfunction
 
     local function bit target_ok(int unsigned node, first, count);
-        return node >= 3 && node < cfg.nodes && cfg.targets[node] &&
-               first < (1<<25) && count > 0 && count <= (1<<25)-first &&
+        int unsigned words;
+        if (node < 3 || node >= cfg.nodes || !cfg.targets[node]) return 0;
+        words = cfg.capacity_bytes == '0 ? (1<<25) : cfg.capacity_bytes[node]/4;
+        return first < words && count > 0 && count <= words-first &&
                (first >= 4096 || count == 1);
     endfunction
 
@@ -46,13 +48,24 @@ class ring_api extends uvm_object;
     endfunction
 
     local task transfer(input bit ddr, wr, input ring_addr addr, inout ring_word data,
-                        input int unsigned tag, inout ring_status rc);
+                        input int unsigned tag, inout ring_status rc, input int unsigned node = 0);
         semaphore mutex = ddr ? memory_lock : cpu_lock;
         if (rc != RB_OK) return;
         mutex.get();
         if (reset_since(tag)) rc = RB_RESET;
         else if (ddr) cfg.mem.access(wr, addr, data, rc);
-        else cfg.cpu.access(wr, cfg.base + addr, data, rc);
+        else begin
+            ring_addr slot = cfg.slot_bytes();
+            ring_addr half_slot = slot / 2;
+            ring_addr offset = addr;
+            if (cfg.capacity_bytes[node] > slot && addr >= half_slot) begin
+                ring_word page = addr / half_slot;
+                cfg.cpu.access(1, cfg.base + 4*node, page, rc);
+                if (reset_since(tag)) rc = RB_RESET;
+                offset = half_slot + addr % half_slot;
+            end
+            if (rc == RB_OK) cfg.cpu.access(wr, cfg.base + node*slot + offset, data, rc);
+        end
         if (reset_since(tag)) rc = RB_RESET;
         else if (rc == RB_OK && !wr && $isunknown(data)) rc = RB_BUS_ERROR;
         mutex.put();
@@ -71,7 +84,7 @@ class ring_api extends uvm_object;
         if (wr) foreach (data[i])
             if ($isunknown(data[i])) begin rc = RB_INVALID; return; end
         foreach (data[i]) begin
-            transfer(0,wr,(ring_addr'(node)<<27) + 4*(first+i),data[i],tag,rc);
+            transfer(0,wr,4*(first+i),data[i],tag,rc,node);
             if (rc != RB_OK) begin
                 if (!wr) data[i] = 'x;
                 return;
@@ -122,12 +135,12 @@ class ring_api extends uvm_object;
 
     local task read_csr(input ring_dir dir, input int unsigned offset, output ring_word data,
                         input int unsigned tag, inout ring_status rc);
-        transfer(0,0,((ring_addr'(dir)+1)<<27)+offset,data,tag,rc);
+        transfer(0,0,offset,data,tag,rc,1+dir);
     endtask
 
     local task write_csr(input ring_dir dir, input int unsigned offset, input ring_word data,
                          input int unsigned tag, inout ring_status rc);
-        transfer(0,1,((ring_addr'(dir)+1)<<27)+offset,data,tag,rc);
+        transfer(0,1,offset,data,tag,rc,1+dir);
     endtask
 
     local function ring_status validate(ring_dir dir, bit list_mode, ring_addr desc,
