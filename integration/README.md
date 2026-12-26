@@ -2,6 +2,8 @@
 
 交付入口为 [axi4_ring_dma](../rtl/axi4/axi4_ring_dma.sv)。一个 AXI4 从口接 CPU，M0 负责两个方向的描述符与 IN 数据读取，M1 负责 OUT 数据写回。核心和所有业务节点共用时钟与同步低有效复位。
 
+第一次使用请先[运行首仿](../docs/user/start.md)，再按[用户手册](../docs/user/README.md)选择集成、编程或验证任务。以下步骤用于验收整套交付。
+
 ## 首次验证
 
 仓库维护者在干净的交付文件上运行 `python3 integration/package.py <输出目录>`。脚本只从 HEAD 提取公开文件，包名含提交号前 12 位。对外提供 tar.gz 和同名 .sha256。摘要用于检出不一致，来源可信性由交付渠道保证。
