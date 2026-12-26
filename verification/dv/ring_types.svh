@@ -60,25 +60,49 @@ endclass
 
 class ring_config extends uvm_object;
     `uvm_object_utils(ring_config)
+    localparam ring_addr DEFAULT_WINDOW = 64'd8589934592;
     uvm_active_passive_enum mode = UVM_PASSIVE;
     ring_cpu cpu;
     ring_memory mem;
     ring_state signals;
     ring_addr base;
+    ring_addr window_bytes = DEFAULT_WINDOW;
+    bit [63:0][27:0] capacity_bytes = '0;
     int unsigned nodes = 5;
     bit [63:0] targets = 64'h8;
     ring_addr m0_first, m0_last, m1_first, m1_last;
 
-    static function bit valid_base(ring_addr addr);
-        return addr[11:0] == 0 && addr <= 64'hffff_fffe_0000_0000;
+    static function bit valid_base(ring_addr addr, ring_addr bytes = DEFAULT_WINDOW);
+        return $onehot(bytes) && bytes >= 1048576 && bytes <= DEFAULT_WINDOW &&
+               addr[11:0] == 0 && addr <= 64'hffff_ffff_ffff_ffff - (bytes-1);
+    endfunction
+
+    function ring_addr slot_bytes();
+        return window_bytes / 64;
+    endfunction
+
+    local function bit valid_capacity();
+        if (capacity_bytes == '0) return window_bytes == DEFAULT_WINDOW;
+        for (int i = 0; i < 64; i++) begin
+            int unsigned bytes = capacity_bytes[i];
+            if (!bytes) begin
+                if (targets[i]) return 0;
+                continue;
+            end
+            if (i < 3 || i >= nodes || !$onehot(bytes) || bytes < 16384 ||
+                bytes > 134217728 || (bytes > slot_bytes() && slot_bytes() < 32768))
+                return 0;
+        end
+        return 1;
     endfunction
 
     function bit valid();
         ring_addr last;
         if (mode == UVM_PASSIVE) return cpu == null && mem == null;
         if (cpu == null || signals == null || nodes < 4 || nodes > 63 ||
-            (targets >> nodes) != 0 || targets[2:0] != 0 || !valid_base(base)) return 0;
-        last = base + 64'h1_ffff_ffff;
+            (targets >> nodes) != 0 || targets[2:0] != 0 ||
+            !valid_base(base,window_bytes) || !valid_capacity()) return 0;
+        last = base + (window_bytes-1);
         return valid_window(m0_first, m0_last, last) && valid_window(m1_first, m1_last, last);
     endfunction
 
