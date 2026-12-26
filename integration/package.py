@@ -25,6 +25,13 @@ rtl/axi4/capacity.sv
 rtl/axi4/axi4_ring_dma.sv
 """.split()
 PUBLIC = """
+README.md docs/user/README.md docs/user/overview.md docs/user/start.md docs/user/concepts.md
+docs/user/integrate.md docs/user/capacity.md docs/user/node.md docs/user/software.md
+docs/user/dma.md docs/user/interfaces.md docs/user/registers.md docs/user/verify.md
+docs/user/recovery.md docs/user/examples.md docs/user/limits.md tools/user_manual.py
+examples/capacity/address.c examples/node/device.sv examples/node/tb.sv examples/node/run.sh
+examples/dma/recover.cpp examples/dma/run.sh
+verification/axi4/run.sh verification/axi4/example.cpp verification/axi4/regression.cpp
 integration/README.md integration/check.py integration/check_pair.py integration/example.json
 integration/capacity/README.md integration/capacity/board.sv integration/capacity/platform.json
 integration/capacity/export.py integration/capacity/test_export.py tools/gen_dma_ralf.py verification/ral/dma_backdoor.svh
@@ -58,7 +65,7 @@ def content(revision):
     if files[LIST].decode().splitlines() != FILES:
         raise ValueError("review changed RTL file list before publishing")
     files["REVISION"] = (revision + "\n").encode()
-    files["README.md"] = "接入说明见 [integration/README.md](integration/README.md)。在包根目录运行 bash integration/verify.sh。\n".encode()
+    files["README.md"] = files["README.md"].split("\n## 开发文档".encode(), 1)[0]
     for path, data in files.items():
         if b"/home/" in data or b"/Users/" in data:
             raise ValueError(f"machine-specific path in {path}")
@@ -67,7 +74,11 @@ def content(revision):
             def link(m):
                 target = m[2].split("#", 1)[0]
                 local = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
-                return m[0] if target.startswith("https://") or local in files else m[1]
+                if not target or target.startswith("https://") or local in files:
+                    return m[0]
+                if path == "README.md" or path.startswith("docs/user/"):
+                    raise ValueError(f"missing manual link in {path}: {target}")
+                return m[1]
             files[path] = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, data.decode()).encode()
     return files
 
