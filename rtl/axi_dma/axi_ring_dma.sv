@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 module axi_ring_dma #(
-    parameter int NODES = 5
+    parameter int NODES = 5,
+    parameter logic [63:0][27:0] CAP_BYTES = '0
 ) (
     input  logic clk, rst_n,
     input  logic [48:0] ring_in,
@@ -74,7 +75,7 @@ module axi_ring_dma #(
         .s_axi_rdata, .s_axi_rresp, .s_axi_rvalid, .s_axi_rready
     );
 
-    axi_ring_channel #(.NODES(NODES), .OUT(0)) dma_in (
+    axi_ring_channel #(.NODES(NODES), .CAP_BYTES(CAP_BYTES), .OUT(0)) dma_in (
         .clk, .rst_n, .ring_in(cpu_to_in), .ring_out(in_to_out),
         .link_fault(faults[1]), .irq(irq[0]),
         .burst_addr(in_addr), .burst_len(in_len), .read_req(in_req),
@@ -83,7 +84,7 @@ module axi_ring_dma #(
         .store_req(), .block_data(), .store_done(1'b0), .store_error(1'b0)
     );
 
-    axi_ring_channel #(.NODES(NODES), .OUT(1)) dma_out (
+    axi_ring_channel #(.NODES(NODES), .CAP_BYTES(CAP_BYTES), .OUT(1)) dma_out (
         .clk, .rst_n, .ring_in(in_to_out), .ring_out,
         .link_fault(faults[2]), .irq(irq[1]),
         .burst_addr(out_addr), .burst_len(out_len), .read_req(out_req),

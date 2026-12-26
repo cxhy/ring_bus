@@ -15,7 +15,7 @@ outputs = "\n".join(
     line.rstrip(",").replace("output ", "") + ";" for line in ports if "output " in line
 )
 print(f"""`timescale 1ns/1ps
-module fsm #(parameter int ID_WIDTH=4) (
+module fsm #(parameter int ID_WIDTH=4, localparam int AXI_BITS=33) (
 {inputs}
     output logic [{len(rows) - 1}:0] hit,
     output logic invariant, witness_in, witness_out,

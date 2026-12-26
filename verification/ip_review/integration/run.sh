@@ -10,7 +10,7 @@ echo "Independent build at $out"
 g++ --version | head -1
 gcc --version | head -1
 mapfile -t files <"$list"
-test "${#files[@]}" -eq 8
+test "${#files[@]}" -eq 9
 cp --parents "$list" "${files[@]}" sw/{ring_dma.h,ring_dma_driver.h,ring_dma_driver.c} ral/ring_dma.ralf integration/{ring_reset.sv,ring_dma_route.sv,check.py,example.json} "$out/"
 cp "$src"/{consumer.sv,host.cpp,registers.awk,parameters.sh} "$out/"
 cd "$out"

@@ -15,7 +15,7 @@ ln -s "$(realpath "$(dirname "$cpp")")" "$work/src"
 filelist=rtl/axi4/axi4_ring_dma.f
 if [[ -n ${1:-} ]]; then
     ln -s "$(realpath "$rtl")" "$work/bridge"
-    sed "s|^rtl/axi4/|$work/bridge/|" "$root/$filelist" >"$work/bridge.f"
+    sed "s|^rtl/axi4/axi4_ring_|$work/bridge/axi4_ring_|" "$root/$filelist" >"$work/bridge.f"
     filelist="$work/bridge.f"
     if [[ ! -e "$rtl/axi4_ring_slave.sv" ]]; then
         sed -i '/\/axi4_ring_slave\.sv$/d' "$filelist"

@@ -1,11 +1,15 @@
 `timescale 1ns/1ps
 module axi4_ring_slave #(
-    parameter int ID_WIDTH = 4
+    parameter int ID_WIDTH = 4,
+    parameter int AXI_BITS = 33,
+    parameter int SHIFT = AXI_BITS - 7,
+    parameter logic [63:0][27:0] CAP_BYTES = '0,
+    parameter logic [63:0][3:0] SEL_BITS = '0
 ) (
     input  logic clk, rst_n,
 
     input  logic [ID_WIDTH-1:0] s_axi_awid,
-    input  logic [32:0] s_axi_awaddr,
+    input  logic [AXI_BITS-1:0] s_axi_awaddr,
     input  logic [7:0] s_axi_awlen,
     input  logic [2:0] s_axi_awsize,
     input  logic [1:0] s_axi_awburst,
@@ -25,7 +29,7 @@ module axi4_ring_slave #(
     input  logic s_axi_bready,
 
     input  logic [ID_WIDTH-1:0] s_axi_arid,
-    input  logic [32:0] s_axi_araddr,
+    input  logic [AXI_BITS-1:0] s_axi_araddr,
     input  logic [7:0] s_axi_arlen,
     input  logic [2:0] s_axi_arsize,
     input  logic [1:0] s_axi_arburst,
@@ -108,9 +112,64 @@ module axi4_ring_slave #(
     logic w_buffered, w_last, w_failed;
     logic [3:0] w_strb;
 
-    logic w_bad_beat, w_skip, w_response;
-    assign w_bad_beat = w_last != (w_left == 9'd1) || (w_strb != 0 && w_strb != 4'hf);
-    assign w_skip = w_failed || w_bad_beat || w_strb == 0;
+    // All mapping boundaries are at least 16 KiB aligned. Translate once
+    // on AW/AR acceptance, then only the low 12 bits can change per beat.
+    // A page write at that edge takes effect for subsequent addresses.
+    logic [63:0][12:0] page;
+    function automatic logic [32:0] translate(input logic [AXI_BITS-1:0] addr);
+        logic [5:0] id;
+        logic [26:0] offset;
+        id = addr[AXI_BITS-1 -: 6];
+        offset = 27'(addr[SHIFT:0]);
+        if (SEL_BITS[id] != 0 && addr[SHIFT])
+            offset = (27'(page[id]) << SHIFT) | 27'(addr[SHIFT-1:0]);
+        return {id, offset};
+    endfunction
+
+    // The unconfigured 8 GiB bridge delegates all checks to the ring.
+    // In a configured bridge only implemented slots can reach AXI-Lite.
+    function automatic logic forward_beat(input logic [32:0] addr);
+        if (CAP_BYTES == '0) return 1'b1;
+        case (addr[32:27])
+            0: return 1'b0;
+            1, 2: return addr[26:0] <= 27'h44;
+            default: return {1'b0, addr[26:0]} < CAP_BYTES[addr[32:27]];
+        endcase
+    endfunction
+
+    logic [63:0] writable;
+    logic [5:0] write_id, read_id;
+    logic page_write_ok, page_read_ok;
+    assign write_id = lite_awaddr[7:2];
+    assign read_id = lite_araddr[7:2];
+    assign page_write_ok = lite_awaddr < 256 && writable[write_id];
+    assign page_read_ok = lite_araddr < 256 && SEL_BITS[read_id] != 0;
+
+    logic w_bad_beat, w_skip, w_response, w_local, w_execute;
+    assign w_local = !forward_beat(lite_awaddr);
+    assign w_bad_beat = w_last != (w_left == 9'd1) ||
+                        (w_strb != 0 && (w_strb != 4'hf || (w_local && !page_write_ok)));
+    assign w_execute = !w_failed && !w_bad_beat && w_strb == 4'hf;
+    assign w_skip = !w_execute || w_local;
+
+    for (genvar k = 0; k < 64; k++) begin : gen_page
+        if (SEL_BITS[k] != 0) begin : enabled
+            localparam int BITS = int'(SEL_BITS[k]);
+            logic [BITS-1:0] q;
+            assign writable[k] = lite_wdata != 0 && (lite_wdata >> BITS) == 0;
+            assign page[k] = 13'(q);
+            always_ff @(posedge clk) begin
+                if (!rst_n) q <= BITS'(1);
+                else if (wstate == W_BEAT && w_buffered && w_execute &&
+                         page_write_ok && write_id == 6'(k))
+                    q <= lite_wdata[BITS-1:0];
+            end
+        end else begin : disabled
+            assign page[k] = '0;
+            assign writable[k] = 1'b0;
+        end
+    end
+
     assign w_response = lite_bvalid && lite_bready;
 
     assign s_axi_awready = wstate == W_ADDR;
@@ -145,7 +204,7 @@ module axi4_ring_slave #(
             case (wstate)
                 W_ADDR: if (s_axi_awvalid) begin
                     s_axi_bid <= s_axi_awid;
-                    lite_awaddr <= s_axi_awaddr;
+                    lite_awaddr <= translate(s_axi_awaddr);
                     w_mask <= word_mask(s_axi_awburst, s_axi_awlen);
                     w_left <= {1'b0, s_axi_awlen} + 9'd1;
                     w_failed <= !legal_burst(s_axi_awaddr[11:0], s_axi_awlen,
@@ -182,7 +241,7 @@ module axi4_ring_slave #(
     logic [9:0] r_mask;
 
     assign s_axi_arready = rstate == R_ADDR;
-    assign lite_arvalid = rstate == R_SEND;
+    assign lite_arvalid = rstate == R_SEND && forward_beat(lite_araddr);
     assign lite_rready = rstate == R_WAIT;
     assign s_axi_rvalid = rstate == R_REPLY || rstate == R_REJECT;
     assign s_axi_rlast = r_left == 9'd1;
@@ -200,7 +259,7 @@ module axi4_ring_slave #(
             case (rstate)
                 R_ADDR: if (s_axi_arvalid) begin
                     s_axi_rid <= s_axi_arid;
-                    lite_araddr <= s_axi_araddr;
+                    lite_araddr <= translate(s_axi_araddr);
                     r_mask <= word_mask(s_axi_arburst, s_axi_arlen);
                     r_left <= {1'b0, s_axi_arlen} + 9'd1;
                     if (legal_burst(s_axi_araddr[11:0], s_axi_arlen,
@@ -212,7 +271,11 @@ module axi4_ring_slave #(
                         rstate <= R_REJECT;
                     end
                 end
-                R_SEND: if (lite_arready) rstate <= R_WAIT;
+                R_SEND: if (!forward_beat(lite_araddr)) begin
+                    s_axi_rresp <= page_read_ok ? OKAY : SLVERR;
+                    s_axi_rdata <= page_read_ok ? 32'(page[read_id]) : '0;
+                    rstate <= R_REPLY;
+                end else if (lite_arready) rstate <= R_WAIT;
                 R_WAIT: if (lite_rvalid) begin
                     s_axi_rresp <= lite_rresp;
                     s_axi_rdata <= lite_rresp == OKAY ? lite_rdata : '0;

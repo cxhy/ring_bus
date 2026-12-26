@@ -1,15 +1,185 @@
+diff --git a/rtl/axi4/axi4_ring_dma.f b/rtl/axi4/axi4_ring_dma.f
+index dd95763..fd4f88a 100644
+--- a/rtl/axi4/axi4_ring_dma.f
++++ b/rtl/axi4/axi4_ring_dma.f
+@@ -8 +7,0 @@ rtl/axi4/axi4_ring_slave.sv
+-rtl/axi4/capacity.sv
+diff --git a/rtl/axi4/axi4_ring_dma.sv b/rtl/axi4/axi4_ring_dma.sv
+index 254db40..a214932 100644
+--- a/rtl/axi4/axi4_ring_dma.sv
++++ b/rtl/axi4/axi4_ring_dma.sv
+@@ -4,6 +4 @@ module axi4_ring_dma #(
+-    parameter int ID_WIDTH = 4,
+-    parameter capacity::count_t WINDOW_BYTES = capacity::size(8, capacity::GiB),
+-    parameter DEVICES = 1'b0,
+-    localparam bit VALID_WINDOW = !$isunknown(WINDOW_BYTES) && $onehot(WINDOW_BYTES) &&
+-                                  WINDOW_BYTES >= 64'd1048576 && WINDOW_BYTES <= 64'd8589934592,
+-    localparam int AXI_BITS = VALID_WINDOW ? $clog2(WINDOW_BYTES) : 20
++    parameter int ID_WIDTH = 4
+@@ -18 +13 @@ module axi4_ring_dma #(
+-    input  logic [AXI_BITS-1:0] s_axi_awaddr,
++    input  logic [32:0] s_axi_awaddr,
+@@ -37 +32 @@ module axi4_ring_dma #(
+-    input  logic [AXI_BITS-1:0] s_axi_araddr,
++    input  logic [32:0] s_axi_araddr,
+@@ -92,35 +86,0 @@ module axi4_ring_dma #(
+-    localparam int SHIFT = AXI_BITS - 7;
+-    localparam int DEVICE_COUNT = $bits(DEVICES) / $bits(capacity::device_t);
+-    localparam bit LEGACY = $bits(DEVICES) == 1 && DEVICES === '0;
+-    localparam capacity::layout_t LAYOUT = capacity::layout(
+-        WINDOW_BYTES, capacity::list_t'(DEVICES), DEVICE_COUNT);
+-    localparam logic [63:0][27:0] CAP_BYTES = LAYOUT.bytes;
+-    localparam logic [63:0][3:0] SEL_BITS = LAYOUT.selectors;
+-
+-    if (!VALID_WINDOW) begin : bad_window
+-        $fatal(1, "WINDOW_BYTES=%0d must be a power of two in [1 MiB, 8 GiB]", WINDOW_BYTES);
+-    end
+-    if (LEGACY) begin : legacy_window
+-        if (AXI_BITS != 33) begin : missing_devices
+-            $fatal(1, "Specify DEVICES for a window smaller than 8 GiB");
+-        end
+-    end else if (DEVICE_COUNT < 1 || DEVICE_COUNT > 60 ||
+-                 $bits(DEVICES) % $bits(capacity::device_t) != 0) begin : bad_count
+-        $fatal(1, "DEVICES must contain 1 to 60 dev() entries");
+-    end else if (LAYOUT.bad_entry != 0) begin : bad_device
+-        localparam capacity::list_t INPUTS = capacity::list_t'(DEVICES);
+-        localparam capacity::device_t BAD = INPUTS[DEVICE_COUNT - LAYOUT.bad_entry];
+-        if (LAYOUT.problem == capacity::BAD_ID) begin : bad_id
+-            $fatal(1, "Device #%0d ID=%0d: use unique increasing IDs 3..62", LAYOUT.bad_entry, BAD.id);
+-        end else if (LAYOUT.problem == capacity::BAD_SIZE) begin : bad_size
+-            $fatal(1, "Node %0d capacity=%0d bytes: use a power of two in [16 KiB, 128 MiB]", BAD.id, BAD.bytes);
+-        end else begin : small_window
+-            $fatal(1, "Node %0d needs paging: increase WINDOW_BYTES to at least 2 MiB", BAD.id);
+-        end
+-    end
+-    for (genvar k = 3; k <= 62; k++) begin : check_node
+-        if (k >= NODES && CAP_BYTES[k] != 0) begin : outside_topology
+-            $fatal(1, "Node %0d must be below NODES=%0d", k, NODES);
+-        end
+-    end
+-
+@@ -158,4 +118 @@ module axi4_ring_dma #(
+-    axi4_ring_slave #(
+-        .ID_WIDTH(ID_WIDTH), .AXI_BITS(AXI_BITS), .SHIFT(SHIFT),
+-        .CAP_BYTES(CAP_BYTES), .SEL_BITS(SEL_BITS)
+-    ) slave (.*);
++    axi4_ring_slave #(.ID_WIDTH(ID_WIDTH)) slave (.*);
+@@ -163 +120 @@ module axi4_ring_dma #(
+-    axi_ring_dma #(.NODES(NODES), .CAP_BYTES(CAP_BYTES)) core (
++    axi_ring_dma #(.NODES(NODES)) core (
+diff --git a/rtl/axi4/axi4_ring_slave.sv b/rtl/axi4/axi4_ring_slave.sv
+index 82cfc7e..16329d8 100644
+--- a/rtl/axi4/axi4_ring_slave.sv
++++ b/rtl/axi4/axi4_ring_slave.sv
+@@ -3,5 +3 @@ module axi4_ring_slave #(
+-    parameter int ID_WIDTH = 4,
+-    parameter int AXI_BITS = 33,
+-    parameter int SHIFT = AXI_BITS - 7,
+-    parameter logic [63:0][27:0] CAP_BYTES = '0,
+-    parameter logic [63:0][3:0] SEL_BITS = '0
++    parameter int ID_WIDTH = 4
+@@ -12 +8 @@ module axi4_ring_slave #(
+-    input  logic [AXI_BITS-1:0] s_axi_awaddr,
++    input  logic [32:0] s_axi_awaddr,
+@@ -32 +28 @@ module axi4_ring_slave #(
+-    input  logic [AXI_BITS-1:0] s_axi_araddr,
++    input  logic [32:0] s_axi_araddr,
+@@ -115,58 +111,3 @@ module axi4_ring_slave #(
+-    // All mapping boundaries are at least 16 KiB aligned. Translate once
+-    // on AW/AR acceptance, then only the low 12 bits can change per beat.
+-    // A page write at that edge takes effect for subsequent addresses.
+-    logic [63:0][12:0] page;
+-    function automatic logic [32:0] translate(input logic [AXI_BITS-1:0] addr);
+-        logic [5:0] id;
+-        logic [26:0] offset;
+-        id = addr[AXI_BITS-1 -: 6];
+-        offset = 27'(addr[SHIFT:0]);
+-        if (SEL_BITS[id] != 0 && addr[SHIFT])
+-            offset = (27'(page[id]) << SHIFT) | 27'(addr[SHIFT-1:0]);
+-        return {id, offset};
+-    endfunction
+-
+-    // The unconfigured 8 GiB bridge delegates all checks to the ring.
+-    // In a configured bridge only implemented slots can reach AXI-Lite.
+-    function automatic logic forward_beat(input logic [32:0] addr);
+-        if (CAP_BYTES == '0) return 1'b1;
+-        case (addr[32:27])
+-            0: return 1'b0;
+-            1, 2: return addr[26:0] <= 27'h44;
+-            default: return {1'b0, addr[26:0]} < CAP_BYTES[addr[32:27]];
+-        endcase
+-    endfunction
+-
+-    logic [63:0] writable;
+-    logic [5:0] write_id, read_id;
+-    logic page_write_ok, page_read_ok;
+-    assign write_id = lite_awaddr[7:2];
+-    assign read_id = lite_araddr[7:2];
+-    assign page_write_ok = lite_awaddr < 256 && writable[write_id];
+-    assign page_read_ok = lite_araddr < 256 && SEL_BITS[read_id] != 0;
+-
+-    logic w_bad_beat, w_skip, w_response, w_local, w_execute;
+-    assign w_local = !forward_beat(lite_awaddr);
+-    assign w_bad_beat = w_last != (w_left == 9'd1) ||
+-                        (w_strb != 0 && (w_strb != 4'hf || (w_local && !page_write_ok)));
+-    assign w_execute = !w_failed && !w_bad_beat && w_strb == 4'hf;
+-    assign w_skip = !w_execute || w_local;
+-
+-    for (genvar k = 0; k < 64; k++) begin : gen_page
+-        if (SEL_BITS[k] != 0) begin : enabled
+-            localparam int BITS = int'(SEL_BITS[k]);
+-            logic [BITS-1:0] q;
+-            assign writable[k] = lite_wdata != 0 && (lite_wdata >> BITS) == 0;
+-            assign page[k] = 13'(q);
+-            always_ff @(posedge clk) begin
+-                if (!rst_n) q <= BITS'(1);
+-                else if (wstate == W_BEAT && w_buffered && w_execute &&
+-                         page_write_ok && write_id == 6'(k))
+-                    q <= lite_wdata[BITS-1:0];
+-            end
+-        end else begin : disabled
+-            assign page[k] = '0;
+-            assign writable[k] = 1'b0;
+-        end
+-    end
+-
++    logic w_bad_beat, w_skip, w_response;
++    assign w_bad_beat = w_last != (w_left == 9'd1) || (w_strb != 0 && w_strb != 4'hf);
++    assign w_skip = w_failed || w_bad_beat || w_strb == 0;
+@@ -207 +148 @@ module axi4_ring_slave #(
+-                    lite_awaddr <= translate(s_axi_awaddr);
++                    lite_awaddr <= s_axi_awaddr;
+@@ -244 +185 @@ module axi4_ring_slave #(
+-    assign lite_arvalid = rstate == R_SEND && forward_beat(lite_araddr);
++    assign lite_arvalid = rstate == R_SEND;
+@@ -262 +203 @@ module axi4_ring_slave #(
+-                    lite_araddr <= translate(s_axi_araddr);
++                    lite_araddr <= s_axi_araddr;
+@@ -274,5 +215 @@ module axi4_ring_slave #(
+-                R_SEND: if (!forward_beat(lite_araddr)) begin
+-                    s_axi_rresp <= page_read_ok ? OKAY : SLVERR;
+-                    s_axi_rdata <= page_read_ok ? 32'(page[read_id]) : '0;
+-                    rstate <= R_REPLY;
+-                end else if (lite_arready) rstate <= R_WAIT;
++                R_SEND: if (lite_arready) rstate <= R_WAIT;
 diff --git a/rtl/axi_dma/axi_ring_channel.sv b/rtl/axi_dma/axi_ring_channel.sv
-index 7c5ab91..5b2c3b3 100644
+index 422f25b..5b2c3b3 100644
 --- a/rtl/axi_dma/axi_ring_channel.sv
 +++ b/rtl/axi_dma/axi_ring_channel.sv
-@@ -52 +52 @@ module axi_ring_channel #(
+@@ -4,2 +4 @@ module axi_ring_channel #(
+-    parameter bit OUT = 0,
+-    parameter logic [63:0][27:0] CAP_BYTES = '0
++    parameter bit OUT = 0
+@@ -53 +52 @@ module axi_ring_channel #(
 -    assign start = csr_write && (csr == CTRL && csr_wdata[0]);
 +    assign start = csr_write && csr == CTRL && csr_wdata[0];
-@@ -118,2 +118 @@ module axi_ring_channel #(
+@@ -119,2 +118 @@ module axi_ring_channel #(
 -    logic [36:0] list_low;
 -    logic [32:0] ddr_low;
 +    logic [64:0] list_end, ddr_end;
-@@ -131,6 +130,2 @@ module axi_ring_channel #(
+@@ -122 +119,0 @@ module axi_ring_channel #(
+-    logic [27:0] target_bytes;
+@@ -133,6 +130,2 @@ module axi_ring_channel #(
 -    logic [16:0] desc_low;
 -    assign desc_low = {1'b0, desc_base[19:4]} + {1'b0, desc_index};
 -    assign desc_addr = {desc_low[16] ? desc_base[63:20] + 44'd1 : desc_base[63:20],
@@ -18,46 +188,50 @@ index 7c5ab91..5b2c3b3 100644
 -    assign list_low = {1'b0, desc_base[35:0]} + {1'b0, desc_count, 4'd0};
 +    assign desc_addr = desc_base + {44'd0, desc_index, 4'd0};
 +    assign list_end = {1'b0, desc_base} + {29'd0, desc_count, 4'd0};
-@@ -138,2 +133 @@ module axi_ring_channel #(
+@@ -140,2 +133 @@ module axi_ring_channel #(
 -                      desc_count > 32'd65535 ||
 -                      (&desc_base[63:36] && list_low[36] && |list_low[35:0]);
 +                      desc_count > 32'd65535 || list_end > {1'b1, 64'b0};
-@@ -141 +135 @@ module axi_ring_channel #(
+@@ -143 +135 @@ module axi_ring_channel #(
 -    assign ddr_low = {1'b0, ddr[31:0]} + {1'b0, remaining};
 +    assign ddr_end = {1'b0, ddr} + {33'd0, remaining};
-@@ -145,3 +139,2 @@ module axi_ring_channel #(
+@@ -145,3 +136,0 @@ module axi_ring_channel #(
+-    // An unlisted ID retains the protocol limit and runtime ring error.
+-    // Compare the exclusive end in words before narrowing any address.
+-    assign target_bytes = CAP_BYTES[target];
+@@ -150,3 +139,2 @@ module axi_ring_channel #(
 -                      (ring_word[24:12] == 0 && remaining != 32'd4) ||
--                      ring_end > {6'd1, 25'b0} ||
+-                      ring_end > (target_bytes == 0 ? {6'd1, 25'b0} : {5'd0, target_bytes[27:2]}) ||
 -                      (&ddr[63:32] && ddr_low[32] && |ddr_low[31:0]);
 +                      ddr_end > {1'b1, 64'b0} || ring_end > {6'd1, 25'b0} ||
 +                      (ring_word[24:12] == 0 && remaining != 32'd4);
-@@ -157,4 +149,0 @@ module axi_ring_channel #(
+@@ -162,4 +149,0 @@ module axi_ring_channel #(
 -    logic [4:0] offset;
 -    logic [63:0] following;
 -    assign offset = {1'b0, ddr[5:2]} + {1'b0, block_words};
 -    assign following = {offset[4] ? ddr[63:6] + 58'd1 : ddr[63:6], offset[3:0], ddr[1:0]};
-@@ -176 +165 @@ module axi_ring_channel #(
+@@ -181 +165 @@ module axi_ring_channel #(
 -            IDLE: ;
 +            IDLE: if (start) next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
-@@ -178 +166,0 @@ module axi_ring_channel #(
+@@ -183 +166,0 @@ module axi_ring_channel #(
 -                next_state = FETCH;
-@@ -179,0 +168 @@ module axi_ring_channel #(
+@@ -184,0 +168 @@ module axi_ring_channel #(
 +                else next_state = FETCH;
-@@ -186 +174,0 @@ module axi_ring_channel #(
+@@ -191 +174,0 @@ module axi_ring_channel #(
 -                next_state = OUT ? COMMAND : LOAD;
-@@ -187,0 +176 @@ module axi_ring_channel #(
+@@ -192,0 +176 @@ module axi_ring_channel #(
 +                else next_state = OUT ? COMMAND : LOAD;
-@@ -210,4 +198,0 @@ module axi_ring_channel #(
+@@ -215,4 +198,0 @@ module axi_ring_channel #(
 -
 -        finish = busy && next_state == IDLE;
 -        if (state == IDLE && start)
 -            next_state = csr_wdata[1] ? CHECK_LIST : PLAN;
-@@ -214,0 +200 @@ module axi_ring_channel #(
+@@ -219,0 +200 @@ module axi_ring_channel #(
 +    assign finish = busy && next_state == IDLE;
-@@ -258 +244 @@ module axi_ring_channel #(
+@@ -263 +244 @@ module axi_ring_channel #(
 -                    ddr <= following;
 +                    ddr <= ddr + {32'b0, block_bytes};
-@@ -314,12 +299,0 @@ module axi_ring_channel #(
+@@ -319,12 +299,0 @@ module axi_ring_channel #(
 -        if (state == CHECK_LIST)
 -            list_known: assert (!$isunknown({desc_base, desc_count}))
 -                else $fatal(1, "%m unknown descriptor base or count");
@@ -70,3 +244,17 @@ index 7c5ab91..5b2c3b3 100644
 -        if (block_ok && !last_block)
 -            next_ddr_known: assert (!$isunknown(following))
 -                else $fatal(1, "%m unknown next DDR address");
+diff --git a/rtl/axi_dma/axi_ring_dma.sv b/rtl/axi_dma/axi_ring_dma.sv
+index 3d286f3..4fff3dd 100644
+--- a/rtl/axi_dma/axi_ring_dma.sv
++++ b/rtl/axi_dma/axi_ring_dma.sv
+@@ -3,2 +3 @@ module axi_ring_dma #(
+-    parameter int NODES = 5,
+-    parameter logic [63:0][27:0] CAP_BYTES = '0
++    parameter int NODES = 5
+@@ -78 +77 @@ module axi_ring_dma #(
+-    axi_ring_channel #(.NODES(NODES), .CAP_BYTES(CAP_BYTES), .OUT(0)) dma_in (
++    axi_ring_channel #(.NODES(NODES), .OUT(0)) dma_in (
+@@ -87 +86 @@ module axi_ring_dma #(
+-    axi_ring_channel #(.NODES(NODES), .CAP_BYTES(CAP_BYTES), .OUT(1)) dma_out (
++    axi_ring_channel #(.NODES(NODES), .OUT(1)) dma_out (
