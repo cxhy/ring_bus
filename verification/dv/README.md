@@ -16,7 +16,9 @@
 
 使用已配置 VCS 和 UVM 1.2 的 Linux shell，需 Bash、GNU coreutils、awk、sed、grep 和 diff。交付包不含商业工具、许可证、UVMF 或厂商 VIP。已用 VCS W-2024.09-SP1 实测。未验证其他仿真器。
 
-从仓库导出到一个不存在的新目录。已有解压包可以直接进入包根，从校验开始。
+需要与 IP 配套交付时，维护者在仓库根运行 `python3 integration/package.py --with-dv 输出目录`。接收方先用可信的 `ring_pair-*.json` 和 IP 包内的 `integration/check_pair.py` 核对两份原始目录，再进入 DV 包根，从摘要校验开始。两包的 `REVISION` 应指向同一完整提交。
+
+以下 `export.sh` 供开发时从当前工作目录复制源码，允许包含尚未提交的改动。它不签发版本记录，不能替代配套交付。
 
 ```bash
 bash verification/dv/export.sh /tmp/ring-dv-kit

@@ -8,9 +8,11 @@ SEED="$(seq -s' ' 1 128)" bash verification/axi4/check.sh
 
 `SEED` 作用于 1、4、16 位 ID 的 RTL 集成测试。独立前端用例固定扫描 4 种 BURST 编码、256 种 LEN 编码及 5 个最高页起始地址，逐拍检查 5120 组并发读写，并在 Lite AW 或 W 先完成后复位。负例在临时副本改错 WRAP 地址，要求出现指定的访问地址不匹配，然后输出 PASS。综合网表固定为 `NODES=5`、`ID_WIDTH=4`，种子 1 至 5，业务节点仍用 RTL。
 
+示例逐拍核对两拍 INCR 的 RRESP 和 RDATA。第二个负例在临时桥副本中翻转首拍数据的最低位。即使第二拍正确，示例也必须报出首拍实际值 `0xb` 和期望值 `0xa`。运行 `bash verification/axi4/negative.sh` 可以单独复验两种故障。
+
 ## 仅运行环网联调
 
-在项目根目录运行以下命令。脚本使用 Verilator 5.052，默认跑种子 301、302、303。可选的第一个参数指定包含 `axi4_ring_dma.sv` 和 `axi4_ring_slave.sv` 的目录。
+在项目根目录运行以下命令。脚本从 PATH 查找 Verilator，可用 `VERILATOR` 指定其他可执行文件。实测版本为 5.052，默认跑种子 301、302、303。默认仿真和综合读取[同一份清单](../../rtl/axi4/axi4_ring_dma.f)。可选的第一个参数只替换桥目录，供故障注入和固定参数的单文件综合网表使用。
 
 ```bash
 bash verification/axi4/run.sh

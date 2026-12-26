@@ -7,13 +7,27 @@ rtl=${1:-"$root/rtl/axi4"}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 v=${VERILATOR:-verilator}
+if [[ $v == */* && $v != /* ]]; then v="$PWD/$v"; fi
 width=${ID_WIDTH:-4}
+cpp=${TEST_CPP:-"$dir/regression.cpp"}
+ln -s "$dir" "$root/sw" "$work/"
+ln -s "$(realpath "$(dirname "$cpp")")" "$work/src"
+filelist=rtl/axi4/axi4_ring_dma.f
+if [[ -n ${1:-} ]]; then
+    ln -s "$(realpath "$rtl")" "$work/bridge"
+    sed "s|^rtl/axi4/|$work/bridge/|" "$root/$filelist" >"$work/bridge.f"
+    filelist="$work/bridge.f"
+    if [[ ! -e "$rtl/axi4_ring_slave.sv" ]]; then
+        sed -i '/\/axi4_ring_slave\.sv$/d' "$filelist"
+    fi
+fi
 "$v" --version
+cd "$root"
 "$v" --cc --exe --build -j 4 --assert -DRING_ASSERT --top-module axi4_tb --Mdir "$work" \
-    -GID_WIDTH="$width" -CFLAGS "-std=c++17 -DAXI_ID_WIDTH=$width -I$dir -I$root/sw" \
-    "$root"/rtl/node_biu.sv "$root"/rtl/axi_dma/*.sv "$rtl"/*.sv \
-    "$dir/axi4_tb.sv" "${TEST_CPP:-$dir/regression.cpp}" \
+    -GID_WIDTH="$width" -CFLAGS "-std=c++17 -DAXI_ID_WIDTH=$width -Iaxi4 -Isw" \
+    -f "$filelist" verification/axi4/axi4_tb.sv "$work/src/${cpp##*/}" \
     >"$work/build.log" || { cat "$work/build.log" >&2; exit 1; }
+cd "$OLDPWD"
 for seed in ${SEED:-301 302 303}; do
     "$work/Vaxi4_tb" "$seed"
 done

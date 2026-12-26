@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -92,6 +93,47 @@ class PolicyTest(unittest.TestCase):
                 self.invoke({**profile(5, 4, 4), port: overlap}, "overlaps CPU")
         self.invoke(dict(profile(5, 4, 4), m0=["0x0", "0x7ffffffff"],
                          m1=["0xa00000000", "0xffffffffffffffff"]))
+
+    def test_generated_parameters(self):
+        sparse = profile(63, 16, 3, 31, 62)
+        sparse["devices"][1]["DEV_TIMEOUT_CYCLES"] = 7
+        sparse["devices"][2]["DEV_TIMEOUT_CYCLES"] = 2**31 - 1
+        sparse["cpu_base"] = "0x300001000"
+        sparse["m0"] = ["0x1000", "0x1fff"]
+        sparse["m1"] = ["0xfffffffffffffffc", "0xffffffffffffffff"]
+        for config in (profile(4, 1, 3), json.loads(EXAMPLE.read_text()), sparse):
+            with self.subTest(nodes=config["NODES"]), tempfile.TemporaryDirectory() as work:
+                src = Path(work, "soc.json")
+                sv = Path(work, "config.svh")
+                header = Path(work, "soc.h")
+                src.write_text(json.dumps(config))
+                for flag, out in [("--sv", sv), ("--c", header)]:
+                    cmd = [sys.executable, CHECK, src, flag, out]
+                    subprocess.run(cmd, check=True, stdout=subprocess.PIPE)
+
+                params = {"NODES": config["NODES"], "ID_WIDTH": config["ID_WIDTH"]}
+                targets = 0
+                for i, device in enumerate(config["devices"]):
+                    params[f"NODE_{i}"] = device["id"]
+                    params[f"TIMEOUT_{i}"] = device["DEV_TIMEOUT_CYCLES"]
+                    targets |= 1 << device["id"]
+                addresses = {"CPU_BASE": int(config["cpu_base"], 16)}
+                for port in ("m0", "m1"):
+                    first, last = config[port]
+                    addresses[f"{port.upper()}_FIRST"] = int(first, 16)
+                    addresses[f"{port.upper()}_LAST"] = int(last, 16)
+
+                sv_text = sv.read_text()
+                c_text = header.read_text()
+                sv_params = re.findall(r"^localparam int CONFIG_(\w+)\s*=\s*(\d+);$", sv_text, re.M)
+                c_params = re.findall(r"^#define RB_SOC_(\w+)[ \t]+(\d+)$", c_text, re.M)
+                self.assertCountEqual([(k, int(v)) for k, v in sv_params], params.items(), "SV")
+                self.assertCountEqual([(k, int(v, 0)) for k, v in c_params], params.items(), "C")
+                sv_words = re.findall(r"^localparam logic \[63:0\] (\w+)\s*=\s*64'h(\w+);$", sv_text, re.M)
+                c_words = re.findall(r"^#define RB_SOC_(\w+)[ \t]+UINT64_C\((\w+)\)$", c_text, re.M)
+                self.assertCountEqual([(k, int(v, 16)) for k, v in sv_words], addresses.items(), "SV")
+                self.assertCountEqual([(k, int(v, 0)) for k, v in c_words],
+                                      (addresses | {"TARGETS": targets}).items(), "C")
 
     def test_sv_parameters(self):
         with tempfile.TemporaryDirectory() as work:

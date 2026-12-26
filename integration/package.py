@@ -3,11 +3,13 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 from pathlib import Path
 import posixpath
 import re
 import subprocess
 import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LIST = "rtl/axi4/axi4_ring_dma.f"
@@ -22,7 +24,7 @@ rtl/axi4/axi4_ring_slave.sv
 rtl/axi4/axi4_ring_dma.sv
 """.split()
 PUBLIC = """
-integration/README.md integration/check.py integration/example.json
+integration/README.md integration/check.py integration/check_pair.py integration/example.json
 integration/verify.sh integration/ring_reset.sv integration/ring_dma_route.sv
 docs/spec/axi4-bridge.md docs/spec/axi-dma.md docs/spec/ring49.md
 ral/ring_dma.ralf sw/ring_dma.h sw/ring_dma_driver.c sw/ring_dma_driver.h sw/driver.md
@@ -43,8 +45,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def content():
-    revision = git("rev-parse", "HEAD").decode().strip()
+def content(revision):
     names = [LIST, *FILES, *PUBLIC]
     git("diff", "--quiet", revision, "--", *names, "integration/package.py")
     files = {name: git("show", f"{revision}:{name}") for name in names}
@@ -62,19 +63,32 @@ def content():
                 local = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
                 return m[0] if target.startswith("https://") or local in files else m[1]
             files[path] = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, data.decode()).encode()
-    files["SHA256SUMS"] = "".join(f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n"
-                                  for p in sorted(files)).encode()
     return files
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out", type=Path)
-    args = parser.parse_args()
-    files = content()
-    args.out.mkdir(parents=True, exist_ok=True)
-    name = "ring_bus-" + files["REVISION"].decode()[:12]
-    archive = args.out / (name + ".tar.gz")
+def dv_content(revision, ip):
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot = git("archive", revision, "rtl", "ral", "verification")
+        subprocess.run(["tar", "-xf", "-"], input=snapshot, cwd=tmp, check=True)
+        subprocess.run(["bash", "verification/dv/export.sh", "dv"], cwd=tmp,
+                       check=True, stdout=subprocess.DEVNULL)
+        root = Path(tmp) / "dv"
+        dv = {p.relative_to(root).as_posix(): p.read_bytes()
+              for p in root.rglob("*") if p.is_file() and p.name != "SHA256SUMS"}
+    git("diff", "--quiet", revision, "--", *dv)
+    for path in (LIST, *FILES, "ral/ring_dma.ralf"):
+        if dv.get(path) != ip[path]:
+            raise ValueError(f"missing or different DV input: {path}")
+    dv["REVISION"] = ip["REVISION"]
+    return dv
+
+
+def write_archive(out, name, files):
+    files = dict(files)
+    hashes = {p: hashlib.sha256(data).hexdigest() for p, data in files.items()}
+    files["SHA256SUMS"] = "".join(f"{hashes[p]}  {p}\n" for p in sorted(files)).encode()
+    hashes["SHA256SUMS"] = hashlib.sha256(files["SHA256SUMS"]).hexdigest()
+    archive = out / (name + ".tar.gz")
     with archive.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as zipped:
         with tarfile.open(fileobj=zipped, mode="w") as tar:
             for path, data in sorted(files.items()):
@@ -83,7 +97,26 @@ def main():
                 item.mode = 0o755 if path.endswith(".sh") else 0o644
                 tar.addfile(item, io.BytesIO(data))
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    (args.out / (archive.name + ".sha256")).write_text(f"{digest}  {archive.name}\n")
+    (out / (archive.name + ".sha256")).write_text(f"{digest}  {archive.name}\n")
+    return archive, hashes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--with-dv", action="store_true", help="also build the matching DV kit and file manifest")
+    args = parser.parse_args()
+    revision = git("rev-parse", "HEAD").decode().strip()
+    suffix = revision[:12]
+    ip = content(revision)
+    if args.with_dv:
+        dv = dv_content(revision, ip)
+    args.out.mkdir(parents=True, exist_ok=True)
+    archive, ip_hashes = write_archive(args.out, "ring_bus-" + suffix, ip)
+    if args.with_dv:
+        _, dv_hashes = write_archive(args.out, "ring_dv-" + suffix, dv)
+        pair = {"revision": revision, "ip": ip_hashes, "dv": dv_hashes}
+        (args.out / f"ring_pair-{suffix}.json").write_text(json.dumps(pair, sort_keys=True, indent=2) + "\n")
     print(archive)
 
 

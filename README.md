@@ -19,7 +19,7 @@ VERILATOR="$(command -v verilator)" \
 [仿真顶层](verification/axi4/axi4_tb.sv)把桥内三个节点和业务节点 3 接成一个环。示例用同一个寄存器串起 CPU 访问和 DMA 搬运。
 
 1. CPU 向节点 3 的寄存器 1 写入 `42`，再读回核对。
-2. CPU 从节点 3 的第一个 Memory 字开始，用两拍 INCR 写入 `10`、`20`，再读回检查第二拍。
+2. CPU 从节点 3 的第一个 Memory 字开始，用两拍 INCR 写入 `10`、`20`，再逐拍核对读响应和数据。
 3. 在 DDR 模型的字节地址 `0x1000` 预置 `99`。启动 DMA IN 搬运 4 字节，等待 `DONE`，检查同一个寄存器的值已变为 `99`。
 
 运行成功后，终端最后一行会显示检查结果。
@@ -93,10 +93,15 @@ verilator --lint-only --top-module axi4_ring_dma -f rtl/axi4/axi4_ring_dma.f
 bash integration/verify.sh
 ```
 
+需要同时交付 IP 和 DV 时，按[双包验配步骤](integration/README.md#同时交付-ip-和-dv)操作。单包摘要通过只能说明这个包与自己的清单一致。不要把两份包解压到同一目录。
+
+维护者可在干净的 Git 检出中运行 `bash verification/integration/ci.sh`。这条[开源检查命令](integration/README.md#维护者复验)还需要 Git、GNU tar、Yosys 和 yosys-abc。脚本在本地生成记录，不上传文件。
+
 接入目标 SoC 前，请核对以下条件。
 
 - **时钟和复位**。桥和所有节点共用 `clk`，在上升沿采样。低有效同步复位 `rst_n` 至少覆盖一个上升沿。平台需协调全环复位，清除或隔离旧的 R、B 和设备应答。已提交的写入不会回滚。
 - **地址与等待**。互连应限制两个主口可访问的 DDR 窗口。设备不能依赖同一队列后方的请求产生当前应答。节点的 Memory 超时默认关闭，启用后也不覆盖 DDR 等待。
+- **容量与寻址**。生产桥只提供 `NODES` 和 `ID_WIDTH` 两个参数。每节点窗口固定为 128 MiB。减少节点或缩小设备 RAM 都不能改变节点间距。保留减基址后的全部 33 位，不能用 `WINDOW_BYTES` 改写地址布局。
 - **完成与恢复**。向 `CTRL` 写入启动命令后，轮询 `STATUS` 或在中断时读取状态，以 `DONE` 和 `ERROR` 判断结果。`irq[0]` 对应 IN，`irq[1]` 对应 OUT。`PROGRESS` 只统计当前项成功提交的整块。失败块可能已有部分写入，不能仅按进度自动重放。
 
 上述示例验证参考配置。目标互连、缓存一致性、复位清理和工艺时序仍需在平台上验证。各仿真后端的事务回归分别验收。历史结果及限制见[独立 IP 验证记录](docs/handoffs/ip-p0-min4.md)和 [DV 接入记录](verification/dv/RESULTS.md)。
