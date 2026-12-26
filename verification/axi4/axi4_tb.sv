@@ -99,7 +99,11 @@ module axi4_tb #(parameter int ID_WIDTH=4) (
     logic [12:0] page;
     logic [31:0] reg_data, mem_data;
 
+`ifdef RB_CAPACITY_TEST
+    `include "capacity_dut.svh"
+`else
     axi4_ring_dma #(.NODES(5), .ID_WIDTH(ID_WIDTH)) dut (.*);
+`endif
     node_biu #(
 `ifdef RB_TARGET_TIMEOUT
         .DEV_TIMEOUT_CYCLES(`RB_TARGET_TIMEOUT),
