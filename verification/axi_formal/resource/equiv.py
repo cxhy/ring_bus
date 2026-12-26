@@ -9,26 +9,34 @@ BASE = sys.argv[3] if len(sys.argv) > 3 else "pre-csr"
 print(f"Reference RTL: {BASE}", file=sys.stderr)
 out = Path(sys.argv[1])
 root = Path(sys.argv[2])
-files = Path("rtl/axi4/axi4_ring_dma.f").read_text().splitlines()
+listing = Path("rtl/axi4/axi4_ring_dma.f")
+files = (root / listing).read_text().splitlines()
 if BASE in ("pre-csr", "pre-min4", "pre-j"):
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "reference"
         subprocess.run(["bash", "verification/reference/restore.sh", BASE, src],
                        check=True, stdout=sys.stderr)
-        ref = {f: (src / f).read_text() for f in files}
+        ref = {f: (src / f).read_text() for f in (src / listing).read_text().splitlines()}
 elif re.fullmatch("[0-9a-f]{40}", BASE):
-    ref = {f: subprocess.check_output(["git", "show", f"{BASE}:{f}"], text=True) for f in files}
+    previous = subprocess.check_output(["git", "show", f"{BASE}:{listing}"], text=True)
+    ref = {f: subprocess.check_output(["git", "show", f"{BASE}:{f}"], text=True)
+           for f in previous.splitlines()}
 else:
     raise ValueError("Expected pre-csr, pre-min4, pre-j or a full Git commit hash")
-modules = re.compile(r"\b(" + "|".join(Path(f).stem for f in files) + r")\b")
+modules = re.compile(r"\b(" + "|".join(Path(f).stem for f in ref) + r")\b")
 for f in files:
     (out / Path(f).name).write_bytes((root / f).read_bytes())
+for f in ref:
     (out / ("ref_" + Path(f).name)).write_text(modules.sub(r"ref_\1", ref[f]))
 
 # Keep the invariant and enum encodings on the reference copy alone.
 wrapper = subprocess.check_output([sys.executable, "-B", "verification/axi_formal/fsm.py"], text=True)
-ports = ref["rtl/axi4/axi4_ring_dma.sv"].split(") (", 1)[1].split(");", 1)[0]
-if ports != (root / "rtl/axi4/axi4_ring_dma.sv").read_text().split(") (", 1)[1].split(");", 1)[0]:
+def default_ports(source):
+    return source.split(") (", 1)[1].split(");", 1)[0].replace("[AXI_BITS-1:0]", "[32:0]")
+
+
+ports = default_ports(ref["rtl/axi4/axi4_ring_dma.sv"])
+if ports != default_ports((root / "rtl/axi4/axi4_ring_dma.sv").read_text()):
     raise ValueError("AXI4 top ports changed")
 header = "`timescale 1ns/1ps\nmodule fsm #(parameter int ID_WIDTH=4) (\n"
 header += "".join(line + "\n" for line in ports.splitlines() if "input " in line)

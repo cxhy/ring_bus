@@ -10,7 +10,9 @@ ref=$(cd "$(dirname "$0")" && pwd)
 cd "$ref/../.."
 list=rtl/axi4/axi4_ring_dma.f
 mapfile -t files < "$list"
-cp --parents "$list" "${files[@]}" "$out"
+for file in "$list" "${files[@]}"; do
+    if [[ $file != rtl/axi4/capacity.sv ]]; then cp --parents "$file" "$out"; fi
+done
 cd "$out"
 restore_version() {
     patch --silent --batch --forward --fuzz=0 -p1 < "$ref/$1.patch"

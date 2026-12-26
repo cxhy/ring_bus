@@ -8,7 +8,7 @@ uv run --no-project --python 3.13 python -B verification/axi_formal/resource/equ
 cd "$out"
 sha256sum *.sv >sources.sha256
 uv run --no-project --python 3.13 --with yowasp-yosys==0.72.0.0.post1310 \
-    yowasp-yosys -Q -T -p "read_slang -j 1 --top fsm $(echo *.sv);
+    yowasp-yosys -Q -T -p "read_slang -j 1 -Werror=port-width-expand -Werror=port-width-trunc --top fsm $(echo *.sv);
     prep -top fsm -flatten; memory_map; opt -full; check -assert
     sat -seq 2 -set-at 1 rst_n 0 -set-at 1 retained 1 -set-at 2 rst_n 1 -set-at 2 related 1 -set-at 2 guards 1 -set-at 2 same 1 -show rst_n -show related -show same -show guards -dump_vcd reset.vcd
     sat -seq 2 -set-at 1 rst_n 0 -set-at 1 retained 1 -prove-skip 1 -prove guards 1 -prove related 1 -verify

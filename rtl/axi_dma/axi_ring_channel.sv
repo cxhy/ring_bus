@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 module axi_ring_channel #(
     parameter int NODES = 5,
-    parameter bit OUT = 0
+    parameter bit OUT = 0,
+    parameter logic [63:0][27:0] CAP_BYTES = '0
 ) (
     input  logic clk, rst_n,
     input  logic [48:0] ring_in,
@@ -118,6 +119,7 @@ module axi_ring_channel #(
     logic [36:0] list_low;
     logic [32:0] ddr_low;
     logic [30:0] ring_end;
+    logic [27:0] target_bytes;
     logic bad_list, bad_task;
     logic [3:0] block_words, planned_words;
     logic [31:0] block_bytes;
@@ -140,10 +142,13 @@ module axi_ring_channel #(
 
     assign ddr_low = {1'b0, ddr[31:0]} + {1'b0, remaining};
     assign ring_end = {6'd0, ring_word} + {1'b0, remaining[31:2]};
+    // An unlisted ID retains the protocol limit and runtime ring error.
+    // Compare the exclusive end in words before narrowing any address.
+    assign target_bytes = CAP_BYTES[target];
     assign bad_task = reserved || target < 6'd3 || target >= 6'(NODES) ||
                       ddr[1:0] != 0 || remaining == 0 || remaining[1:0] != 0 ||
                       (ring_word[24:12] == 0 && remaining != 32'd4) ||
-                      ring_end > {6'd1, 25'b0} ||
+                      ring_end > (target_bytes == 0 ? {6'd1, 25'b0} : {5'd0, target_bytes[27:2]}) ||
                       (&ddr[63:32] && ddr_low[32] && |ddr_low[31:0]);
 
     // Both transports use the same block. The two page sizes differ.
