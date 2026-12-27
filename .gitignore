@@ -7,3 +7,6 @@ proxieddb/
 
 # Local instructions
 /*.override.md
+
+/prototypes/ring49/
+/vendor/
