@@ -25,6 +25,8 @@ rtl/axi4/capacity.sv
 rtl/axi4/axi4_ring_dma.sv
 """.split()
 PUBLIC = """
+examples/vcs/README.md examples/vcs/Makefile examples/vcs/tb_top.sv
+verification/dv/example/host.f verification/uvmf/rb_io.sv verification/uvmf/rb_bfm.svh
 NOTICE LICENSE docs/verification.md docs/status/results.json integration/axi4_coverage.py
 docs/status/sim.svg docs/status/line.svg docs/status/branch.svg docs/status/license.svg
 README.md docs/ring-bus.svg docs/user/README.md docs/user/overview.md docs/user/start.md docs/user/concepts.md

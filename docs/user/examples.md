@@ -5,6 +5,7 @@
 | 起点 | 实际接线和模型 | 适合替换的部分 |
 | --- | --- | --- |
 | [第一次仿真](start.md) | [axi4_tb](../../verification/axi4/axi4_tb.sv) 接桥和节点 3，编号上界 5。[C++ 模型](../../verification/axi4/bus.hpp)提供 CPU、目标和 DDR | 改 [example.cpp](../../verification/axi4/example.cpp) 中的操作和期望值 |
+| [VCS 系统示例](../../examples/vcs/README.md) | 纯 SystemVerilog 驱动真实 AXI4 桥、双 DMA 和节点 3 | 修改用例、观察 VCD 或 FSDB，无需 UVM |
 | [业务设备](node.md) | [tb.sv](../../examples/node/tb.sv) 用编号 0 和 3 的两个 BIU 构成小环，编号上界 4，无 AXI 桥 | 保留节点接口，替换 [device.sv](../../examples/node/device.sv)，定义自己的权限、延迟和复位值 |
 | [默认窗口 SoC](integrate.md) | [consumer.sv](../../verification/ip_review/integration/consumer.sv) 将桥接到一个业务节点。[host.cpp](../../verification/ip_review/integration/host.cpp) 驱动 CPU 和 DDR，基准目标是 4 | 参照连线替换 CPU、DDR 和设备。同步更新[平台清单](../../integration/example.json) |
 | [容量导出](capacity.md) | [board.sv](../../integration/capacity/board.sv) 只展开 ID 4、7 的配置，未接端口。分页仿真另用节点 3 | 换为真实的实例路径和平台输入，重新导出整组文件 |
