@@ -115,7 +115,7 @@ PYTHON
 
 | 任务 | 指南与示例 |
 | --- | --- |
-| 集成业务节点 | [寄存器与 RAM 应答](docs/user/node.md) · [设备 RTL](examples/node/device.sv) · [环网协议](docs/spec/ring49.md) |
+| 集成业务节点 | [节点读写时序与集成示例](docs/user/node.md#节点读写时序) · [设备 RTL](examples/node/device.sv) · [环网协议](docs/spec/ring49.md) |
 | 开发软件 | [地址换算与选页](docs/user/capacity.md) · [C11 驱动](docs/user/software.md) · [寄存器](docs/user/registers.md) |
 | 搬运与恢复 | [单任务与描述符列表](docs/user/dma.md) · [故障注入示例](examples/dma/recover.cpp) · [部分写入处理](docs/user/recovery.md) |
 | 验证系统 | [参考工程](docs/user/examples.md) · [IP 与 DV 验配](integration/README.md) · [UVM 接入](docs/user/verify.md) |

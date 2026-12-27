@@ -31,6 +31,11 @@ README.md docs/ring-bus.svg docs/user/README.md docs/user/overview.md docs/user/
 docs/user/integrate.md docs/user/capacity.md docs/user/node.md docs/user/software.md
 docs/user/dma.md docs/user/interfaces.md docs/user/registers.md docs/user/verify.md
 docs/user/recovery.md docs/user/examples.md docs/user/limits.md tools/user_manual.py
+examples/node/timing.sh examples/node/timing.sv examples/node/waves.py
+docs/user/waves/csr.json5 docs/user/waves/csr.svg
+docs/user/waves/rd.json5 docs/user/waves/rd.svg
+docs/user/waves/wr.json5 docs/user/waves/wr.svg
+docs/user/waves/response.json5 docs/user/waves/response.svg
 examples/capacity/address.c examples/node/device.sv examples/node/tb.sv examples/node/run.sh
 examples/dma/recover.cpp examples/dma/run.sh
 verification/axi4/run.sh verification/axi4/example.cpp verification/axi4/regression.cpp

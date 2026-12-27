@@ -108,6 +108,8 @@ DDR 无应答时，`DEV_TIMEOUT_CYCLES` 不起作用。DMA 分块和完成条件
 | `mem_wr_data`、`mem_rd_data` | 出、入，各 32 | Memory 写数据与读数据 |
 | `dev_ack`、`dev_rsp` | 入，1、2 | Memory 使能与 ACK 同高的上升沿采样，状态 0 成功，非零表示设备错误 |
 
+[查看四组 WaveDrom 时序图和可运行的反压示例](node.md#节点读写时序)。
+
 本地发起方独立拉高 `cmd_valid` 并保持命令至握手。节点保持响应至客户接收。权限预检先于读写使能。设备应答时序和超时后的隔离见[节点接入](node.md)。
 
 | `rsp_status` | 含义 | CPU 结果 | DMA 的环网结果 |

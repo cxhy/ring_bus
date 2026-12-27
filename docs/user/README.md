@@ -17,7 +17,7 @@
 
 - **架构评估**　[哪些系统适合用环网](overview.md)？[吞吐和超时有什么限制](limits.md)？
 - **SoC 集成**　[从哪个 filelist 开始](integrate.md)？[8 MiB 窗口怎样访问 4 MiB 节点](capacity.md)？
-- **设备设计**　[哪一拍能改 RAM](node.md)？[哪些输入在权限检查时就要有效](interfaces.md)？
+- **设备设计**　[哪一拍能改 RAM？查看时序图与集成示例](node.md#节点读写时序)　[哪些输入在权限检查时就要有效](interfaces.md)？
 - **软件开发**　[页号、CPU 偏移和 DMA 字地址如何换算](capacity.md)？[中断由谁清](software.md)？
 - **验证接入**　[只有 IP 包能跑什么，何时需要 DV 包](verify.md)？
 - **现场调试**　[进度为零却写进两个字](recovery.md#节点-3-的列表补写)？[同址两次 OKAY 却读到不同值](capacity.md#同址读到两个数)？
