@@ -51,6 +51,8 @@ PASS AXI4 example, register 42, burst 10/20, DMA IN 99
 
 CPU 先写入寄存器并读回 42，再以两拍突发写入并读回 10 和 20。最后，DMA IN 从 DDR 模型搬入 4 字节，将同一寄存器改为 99。若输出不同，按[首次仿真指南](docs/user/start.md)核对命令、工具和读回值。
 
+有 VCS 时，可运行 [纯 SystemVerilog 系统示例](examples/vcs/README.md)。在根目录执行 `make -C examples/vcs sim`，依次验证寄存器、Memory、DMA IN、DMA OUT 和描述符列表，无需 UVM 或商业 VIP。
+
 ## 集成条件
 
 按 [RTL 清单](rtl/axi4/axi4_ring_dma.f) 编译，例化 [axi4_ring_dma](rtl/axi4/axi4_ring_dma.sv)。桥与所有节点共用一个时钟和低有效同步复位。
