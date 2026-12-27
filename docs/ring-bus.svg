@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 510" width="1080" height="510" role="img" aria-labelledby="title description">
-  <title id="title">ring_bus 首仿拓扑与 AXI4 数据路径</title>
-  <desc id="description">CPU 接 S 口。M0 从 DDR 读入 IN 载荷和两个方向的描述符，M1 将 OUT 载荷写回 DDR。49 位环路沿 0、1、2、3、0 闭合。设备侧提供寄存器和存储器。</desc>
+  <title id="title">ring_bus 多节点连接示例</title>
+  <desc id="description">CPU 经 S 口访问各节点。M0 读取数据和描述符，M1 写出数据。单向环沿 0、1、2、3、4、5、0 闭合。</desc>
   <defs>
     <marker id="ring" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.3" markerHeight="3.3" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#087967"/></marker>
     <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#2c5aad"/></marker>
@@ -23,16 +23,12 @@
     </style>
   </defs>
   <rect class="canvas" width="1080" height="510" rx="20" fill="#f5f8fc"/>
-  <g text-anchor="middle">
-    <rect x="48" y="24" width="276" height="58" rx="10" fill="#18334e"/>
-    <rect x="402" y="24" width="630" height="58" rx="10" fill="#18334e"/>
-    <text class="label" x="186" y="62" style="fill:white">CPU</text>
-    <text class="label" x="717" y="62" style="fill:white">DDR</text>
-  </g>
   <rect x="23" y="178" class="bridge" width="1034" height="174" rx="15" fill="#e1ecf8" stroke="#aac2da" stroke-width="1.6"/>
   <text x="48" y="211" class="label" style="font-family:Consolas,monospace">axi4_ring_dma</text>
   <text x="1030" y="210" text-anchor="end" class="note">AXI4 桥　·　49 位单向环</text>
-  <path class="port" d="M186 82V177"/><path class="port" d="M540 82V177"/><path class="port" d="M894 178V83"/>
+  <text class="label" x="186" y="30" text-anchor="middle">CPU</text>
+  <text class="note" x="717" y="30" text-anchor="middle">系统存储器接口</text>
+  <path class="port" d="M186 40V177"/><path class="port" d="M540 40V177"/><path class="port" d="M894 178V40"/>
   <text x="168" y="120" class="flow" text-anchor="end">S · AXI4</text>
   <text x="168" y="148" class="note" text-anchor="end">CPU 请求</text>
   <text x="558" y="120" class="flow">M0 · 共享读</text>
@@ -43,20 +39,29 @@
     <rect class="unit" x="48" y="233" width="276" height="90" rx="11"/>
     <rect class="unit" x="402" y="233" width="276" height="90" rx="11"/>
     <rect class="unit" x="756" y="233" width="276" height="90" rx="11"/>
-    <rect x="312" y="391" class="target" width="456" height="94" rx="12" fill="#def4ed" stroke="#85bfaf" stroke-width="1.7"/>
     <circle class="id" cx="87" cy="278" r="20"/><text class="digit" x="87" y="285">0</text>
     <circle class="id" cx="441" cy="278" r="20"/><text class="digit" x="441" y="285">1</text>
     <circle class="id" cx="795" cy="278" r="20"/><text class="digit" x="795" y="285">2</text>
-    <circle class="id" cx="354" cy="438" r="20"/><text class="digit" x="354" y="445">3</text>
     <text class="label" x="208" y="271">CPU 桥接</text><text class="note" x="208" y="300">寄存器与存储器访问</text>
-    <text class="label" x="562" y="271">DMA IN</text><text class="note" x="562" y="300">DDR → 节点</text>
-    <text class="label" x="916" y="271">DMA OUT</text><text class="note" x="916" y="300">节点 → DDR</text>
-    <text class="label" x="560" y="431">业务节点 · node_biu</text>
-    <text class="note" x="560" y="462">设备侧寄存器与 Memory</text>
+    <text class="label" x="562" y="271">DMA IN</text><text class="note" x="562" y="300">存储器 → 节点</text>
+    <text class="label" x="916" y="271">DMA OUT</text><text class="note" x="916" y="300">节点 → 存储器</text>
+    <rect x="756" y="390" width="276" height="94" rx="11" class="target" fill="#def4ed" stroke="#479581"/>
+    <circle class="id" cx="795" cy="437" r="20"/><text class="digit" x="795" y="444">3</text>
+    <text class="label" x="916" y="430">配置寄存器</text>
+    <text class="note" x="916" y="461">node_biu</text>
+    <rect x="402" y="390" width="276" height="94" rx="11" class="target" fill="#def4ed" stroke="#479581"/>
+    <circle class="id" cx="441" cy="437" r="20"/><text class="digit" x="441" y="444">4</text>
+    <text class="label" x="562" y="430">查找表 RAM</text>
+    <text class="note" x="562" y="461">node_biu</text>
+    <rect x="48" y="390" width="276" height="94" rx="11" class="target" fill="#def4ed" stroke="#479581"/>
+    <circle class="id" cx="87" cy="437" r="20"/><text class="digit" x="87" y="444">5</text>
+    <text class="label" x="208" y="430">状态与计数器</text>
+    <text class="note" x="208" y="461">node_biu</text>
   </g>
   <path class="wire" d="M324 278H401"/><path class="wire" d="M678 278H755"/>
-  <path class="wire" d="M894 323V424Q894 438 880 438H769"/>
-  <path class="wire" d="M312 438H200Q186 438 186 424V324"/>
-  <text class="pin" x="169" y="404" text-anchor="end">ring_in</text>
-  <text class="pin" x="913" y="404">ring_out</text>
+  <path class="wire" d="M894 323V389"/><path class="wire" d="M756 437H679"/>
+  <path class="wire" d="M402 437H325"/><path class="wire" d="M186 390V324"/>
+  <text class="pin" x="169" y="375" text-anchor="end">ring_in</text>
+  <text class="pin" x="913" y="375">ring_out</text>
+  <text class="note" x="540" y="377" text-anchor="middle">业务节点 · 本地译码与应答</text>
 </svg>

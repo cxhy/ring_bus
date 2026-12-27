@@ -4,13 +4,27 @@
 
 **面向分布式寄存器和本地存储器的片上环形互连 IP**
 
-ring_bus 是可综合的 SystemVerilog 软 IP。CPU 通过一个 AXI4 从口访问多个模块的寄存器和本地存储器。各模块通过 `node_biu` 接入环网，无需分别实现 AXI4 从口。两路 DMA 可并发工作，从 DDR 装载配置表，或将节点数据写回 DDR。
+ring_bus 是可综合的 SystemVerilog 软 IP。CPU 通过一个 AXI4 从口访问多个模块的寄存器和本地存储器。各模块通过 `node_biu` 接入环网，无需分别实现 AXI4 从口。两路 DMA 可并发工作，在系统存储器和业务节点之间搬运配置表与采样数据。
 
-[快速开始](#快速开始) · [用户手册](docs/user/README.md) · [RTL 清单](rtl/axi4/axi4_ring_dma.f) · [系统集成](docs/user/integrate.md) · [接口参考](docs/user/interfaces.md) · [验证报告](docs/verification.md) · [使用限制](docs/user/limits.md)
+[快速开始](#快速开始) · [用户手册](docs/user/README.md) · [RTL 清单](rtl/axi4/axi4_ring_dma.f) · [系统集成](docs/user/integrate.md) · [接口参考](docs/user/interfaces.md) · [验证报告](docs/verification.md) · [使用限制](docs/user/limits.md) · [寄存器接入](#从寄存器描述接入业务节点)
 
-![首仿系统。CPU 接 AXI4 从口，M0 读入 IN 数据和两个方向的描述符，M1 写回 OUT 数据。环路按 0、1、2、3、0 闭合。](docs/ring-bus.svg)
+![系统连接示例。CPU、DMA IN 和 DMA OUT 位于桥内，49 位环线依次连接业务节点 3、4、5，再返回桥。](docs/ring-bus.svg)
 
-图中蓝色箭头表示 CPU 请求和 DDR 数据方向，绿色箭头表示 49 位环线的传输方向。桥内的节点 0、1、2 分别处理 CPU 访问、DMA IN 和 DMA OUT。首仿接入一个业务节点，编号为 3。
+图中绿色箭头表示逐跳传输方向，蓝色箭头表示 CPU 请求和 DMA 数据方向。编号 3 至 5 是接入示例。下方首仿只接节点 3，直接将它的输出接回桥的 `ring_in`。
+
+## 何时选择环形互连
+
+当多个处理模块分散在芯片各处，CPU 主要做初始化、状态查询和故障诊断，偶尔还要装载查找表或读回统计数据时，可以把寄存器和 RAM 留在各自的模块旁边。
+
+| 集成任务 | 集中译码、星形连接的共享总线 | ring_bus |
+| --- | --- | --- |
+| 连接分散的模块 | 从中心向各模块分发访问请求，汇集读数据和响应 | 每段只连接相邻节点，环线固定为 49 位。设计人员可按模块位置安排编号 |
+| 新增一个设备 | 扩展中心地址译码与返回选择，接入一条设备支路 | 在相邻节点间串入 `node_biu`，更新拓扑和容量表。设备只需实现本地译码与应答 |
+| 遇到慢设备 | 若总线一次只允许一笔未完成访问，后续请求要等待 | 令牌按包交还。目标等待设备应答期间，其他发起方仍可访问其他目标 |
+
+这种连接方式适合减少回到中心的长距离支路。代价是每个节点都有转发和缓存逻辑，访问还要等待令牌并逐跳传输。同一发起方或同一目标仍可能阻塞。要求固定响应周期、多个主机持续并行传输大块数据时，应同时评估专用通道或交叉开关。
+
+**综合参考**　默认 `axi4_ring_dma`（`NODES=5`，`ID_WIDTH=4`）包含三个桥内节点。Yosys 通用综合得到 20,572 个单元，其中 3,445 个触发器，最长拓扑路径为 38 级。统计不含外接业务节点和 RAM。项目尚无相同负载下与集中总线的布局布线对照，不能据此推断面积、频率或功耗优势。[验证条件](docs/verification.md)
 
 ## 快速开始
 
@@ -63,6 +77,40 @@ CPU 先写入寄存器并读回 42，再以两拍突发写入并读回 10 和 20
 
 CPU 切页后须等选页写响应成功，再访问动态窗口。DMA 始终使用节点内物理字地址。按[实例导出指南](integration/capacity/README.md)生成同一配置的地址表、驱动、RALF 和 DV 参数。
 
+## 从寄存器描述接入业务节点
+
+已有 SystemRDL 寄存器表时，可以用开源的 `systemrdl-compiler` 展开地址和访问属性，再生成本地译码。下面以[节点示例](examples/node/device.sv)的 32 位可读写寄存器为例。将这段描述保存为 `device.rdl`。
+
+```systemrdl
+addrmap device {
+    reg {
+        field { sw = rw; hw = r; } value[31:0];
+    } control @ 0x14;
+};
+```
+
+在同一目录用 `uv` 运行以下可选示例。首次运行需下载 Python 包。
+
+```bash
+uv run --no-project --with systemrdl-compiler==1.33.0 python - <<'PYTHON'
+from systemrdl import RDLCompiler
+rdl = RDLCompiler()
+rdl.compile_file("device.rdl")
+block = rdl.elaborate().top
+for reg in block.registers():
+    offset = reg.absolute_address - block.absolute_address
+    if reg.size != 4 or offset % 4 or offset >= 0x4000:
+        raise ValueError(reg.inst_name)
+    print(f"assign hit_{reg.inst_name} = bmi_addr_node == 12'd{offset // 4};")
+PYTHON
+```
+
+输出为 `assign hit_control = bmi_addr_node == 12'd5;`。SystemRDL 使用字节偏移，节点寄存器口使用字索引。这里的 `0x14` 相对节点起点，不能直接用作 CPU 物理地址。
+
+- 本例只有一个 RW 寄存器，`hit_control` 同时接 `vld_reg_addr` 和 `vld_reg_wr_addr`。多寄存器时按读写权限分别合并命中信号，只读地址不得产生写许可。
+- 权限信号须由地址组合产生，不能等读写使能拉高。读数据在 `bmi_rd_node` 有效的当拍返回，写操作在 `rst_n && bmi_wr_node` 有效的上升沿提交。寄存器口没有等待握手，不能直接连接带等待周期的总线从口。
+- 这段脚本仅生成地址比较。字段写掩码、清零副作用和复位值仍需在设备中实现。可按[节点指南](docs/user/node.md)验证读写及非法地址。桥内 DMA 寄存器继续使用随包交付的 [RALF](ral/ring_dma.ralf)。
+
 ## 工程入口
 
 | 任务 | 指南与示例 |
@@ -76,7 +124,7 @@ CPU 切页后须等选页写响应成功，再访问动态窗口。DMA 始终使
 
 ## 验证与覆盖率
 
-首页徽章取自 [`52d7ecf` 的验证快照](docs/verification.md)。行和分支覆盖率来自 VCS pins 默认配置的五个种子。商业 VIP 独立运行，未合并计数。
+首页徽章取自 [`5e8b34b` 的验证快照](docs/verification.md)。行和分支覆盖率来自 VCS pins 默认配置的五个种子。商业 VIP 独立运行，未合并计数。
 
 | 验证项目 | 已验证范围 |
 | --- | --- |
@@ -91,6 +139,8 @@ CPU 切页后须等选页写响应成功，再访问动态窗口。DMA 始终使
 ring_bus 采用 [GNU General Public License 第 3 版](LICENSE)（`GPL-3.0-only`）。第三方工具、UVMF 和商业 VIP 由各自的许可条款约束。
 
 ## 开发文档
+
+[慢设备隔离实验](verification/iso/README.md) · [逐包令牌机制](docs/adr/ring49-packet.md) · [桥综合脚本](verification/axi_formal/resource/measure.sh)
 
 以下入口适用于完整仓库。
 
