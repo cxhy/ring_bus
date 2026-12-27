@@ -33,3 +33,7 @@ novas.rc
 *.wlf
 *.vdb/
 core.[0-9]*
+
+/hardware-knowledge/
+/prototypes/ring49/
+/vendor/
