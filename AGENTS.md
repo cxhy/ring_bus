@@ -51,11 +51,11 @@ ring_bus 是用 SystemVerilog 实现的片上环形总线 IP，主要用于配�
 
 只使用仓库内的 pstack 和硬件原则库，不向其他项目同步，也不修改用户级配置。
 
-需求讨论、架构选择、实现、排错和评审从 `$pstack:poteto-mode` 进入。首次使用按[项目安装说明](docs/pstack.md)恢复技能，再按 `.agents/skills/poteto-mode/references/codex-tools.md` 选择当前会话实际可用的工具。即使项目 [SessionStart Hook](.codex/hooks.json) 未获信任，也执行此约定。委派前写明任务范围与验收条件，无法完成独立评审时如实报告。
+需求讨论、架构选择、实现、排错和评审从 `$pstack:poteto-mode` 进入。首次使用按本地项目安装说明恢复技能，再按 `.agents/skills/poteto-mode/references/codex-tools.md` 选择当前会话实际可用的工具。即使项目 [SessionStart Hook](.codex/hooks.json) 未获信任，也执行此约定。委派前写明任务范围与验收条件，无法完成独立评审时如实报告。
 
 涉及可综合 RTL 时，按 [RTL Playbook](.agents/playbooks/rtl.md) 单列“硬件设计质量”。选架构或修复方案前用 [hardware-principles](.agents/skills/hardware-principles/SKILL.md) 查本地通用硬件原则和相关 RTL 专项。直接使用 Architect、Arena 或 Interrogate 也须执行。向实现者和独立评审者传递适用的精炼要求与验收点，交付前复核。纯软件、UVM 和资料维护跳过该维度。
 
-在项目根运行 `bash tools/pstack.sh install` 恢复锁定版本，`bash tools/pstack.sh verify` 离线检查本地入口及流程引用。版本检查、升级和验证见[本地试点说明](docs/pstack.md)。
+在项目根运行 `bash tools/pstack.sh install` 恢复锁定版本，`bash tools/pstack.sh verify` 离线检查本地入口及流程引用。版本检查、升级和验证见本地试点说明。
 
 ## 研发记录与交接
 

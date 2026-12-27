@@ -37,3 +37,4 @@ core.[0-9]*
 /hardware-knowledge/
 /prototypes/ring49/
 /vendor/
+/docs/pstack.md
