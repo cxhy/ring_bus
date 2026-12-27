@@ -29,3 +29,6 @@ novas.rc
 *.wlf
 *.vdb/
 core.[0-9]*
+
+/prototypes/ring49/
+/vendor/
