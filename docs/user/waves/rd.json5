@@ -1,0 +1,51 @@
+{
+  "signal": [
+    {
+      "name": "EDGE",
+      "wave": "======",
+      "data": [
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49"
+      ]
+    },
+    {
+      "name": "clk",
+      "wave": "n....."
+    },
+    {
+      "name": "bmi_rd",
+      "wave": "01...0"
+    },
+    {
+      "name": "mem_addr",
+      "wave": "x3..3x",
+      "data": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "dev_ack",
+      "wave": "0..1.0"
+    },
+    {
+      "name": "mem_rd_data",
+      "wave": "x..33x",
+      "data": [
+        "11",
+        "22"
+      ]
+    },
+    {
+      "name": "dev_rsp",
+      "wave": "x..3.x",
+      "data": [
+        "0"
+      ]
+    }
+  ]
+}
