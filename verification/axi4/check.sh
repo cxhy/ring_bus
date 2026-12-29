@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+if [[ ${CHECK_DC:-0} == 1 ]]; then
+    bash verification/axi4/dc.sh
+fi
 v=${VERILATOR:-verilator}
 "$v" --version
 for spec in '4 1' '5 4' '63 16'; do

@@ -33,3 +33,18 @@ TEST_CPP="$PWD/verification/axi4/example.cpp" SEED=1 bash verification/axi4/run.
 - `start_read` 和 `start_write` 各容纳一笔突发。调用 `tick()` 推进时钟，直至 `reading` 和 `writing` 清零。用 `replies` 和 `bresp` 检查结果。
 - `target` 与 `ddr` 各自提供 `peek`、`poke`。直接访问不推进时钟，也不写入 `log`。未写地址读零。复位保留模拟存储与访问记录。
 - `regression.cpp` 包含 FIXED、INCR、WRAP、非法请求、独立停顿、同步复位、双向 DMA、IN 描述符和 DDR 返回 ID 错误用例。DMA 编程接口见 [ring_dma.h](../../sw/ring_dma.h)。
+
+## Design Compiler 兼容性
+
+修改参数、常量函数、端口宽度或编译清单后，先在已配置 `dc_shell` 的环境中执行单项检查。发布前用第二条命令同时跑 DC 和原有回归。日常运行 `check.sh` 仍只需开源工具。
+
+```bash
+bash verification/axi4/dc.sh
+CHECK_DC=1 bash verification/axi4/check.sh
+```
+
+如果 DC 的动态库与开源工具冲突，在干净终端将 `DC_ENV` 设为可信环境脚本的绝对路径。只有 DC 子进程加载该脚本，例如 `DC_ENV=/path/to/dc.sh CHECK_DC=1 bash verification/axi4/check.sh`。
+
+[DC 脚本](dc.tcl) 读取[生产文件清单](../../rtl/axi4/axi4_ring_dma.f)，检查默认桥和[容量示例](../../integration/capacity/board.sv) 的 `u_ring`。两者都需通过分析、展开、链接和 `check_design`。脚本还核对从口 AW、AR 地址宽度，默认 33 位，8 MiB 示例 23 位。实测版本为 R-2020.09-SP4。
+
+成功时输出 `PASS DC compatibility`。完整日志保存在命令打印的临时目录，需另行复核告警。此检查不需要目标库，不做工艺映射或时序签核。非法参数与 X/Z 诊断另见[容量回归](../capacity/README.md)。

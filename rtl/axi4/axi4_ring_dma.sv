@@ -4,7 +4,7 @@ module axi4_ring_dma #(
     parameter int ID_WIDTH = 4,
     parameter capacity::count_t WINDOW_BYTES = capacity::size(8, capacity::GiB),
     parameter DEVICES = 1'b0,
-    localparam bit VALID_WINDOW = !$isunknown(WINDOW_BYTES) && $onehot(WINDOW_BYTES) &&
+    localparam bit VALID_WINDOW = capacity::is_power_of_two(WINDOW_BYTES) &&
                                   WINDOW_BYTES >= 64'd1048576 && WINDOW_BYTES <= 64'd8589934592,
     localparam int AXI_BITS = VALID_WINDOW ? $clog2(WINDOW_BYTES) : 20
 ) (
@@ -91,7 +91,7 @@ module axi4_ring_dma #(
 
     localparam int SHIFT = AXI_BITS - 7;
     localparam int DEVICE_COUNT = $bits(DEVICES) / $bits(capacity::device_t);
-    localparam bit LEGACY = $bits(DEVICES) == 1 && DEVICES === '0;
+    localparam bit LEGACY = $bits(DEVICES) == 1 && DEVICES == '0;
     localparam capacity::layout_t LAYOUT = capacity::layout(
         WINDOW_BYTES, capacity::list_t'(DEVICES), DEVICE_COUNT);
     localparam logic [63:0][27:0] CAP_BYTES = LAYOUT.bytes;

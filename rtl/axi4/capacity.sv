@@ -12,8 +12,23 @@ package capacity;
     problem_t problem;
   } layout_t;
 
+  function automatic bit has_unknown(input count_t value);
+    case (^value)
+      1'b0, 1'b1: return 0;
+      default: return 1;
+    endcase
+  endfunction
+
+  function automatic bit is_power_of_two(input count_t value);
+    return !has_unknown(value) && value != 0 && (value & (value - 64'd1)) == 0;
+  endfunction
+
   function automatic count_t size(input count_t n, input unit_t unit_name);
-    if ($isunknown({n, unit_name}) || (unit_name != KiB && unit_name != MiB && unit_name != GiB)) return 0;
+    if (has_unknown(n)) return 0;
+    case (unit_name)
+      KiB, MiB, GiB: ;
+      default: return 0;
+    endcase
     if (n > (64'd8589934592 >> unit_name)) return 0;
     return n << unit_name;
   endfunction
@@ -34,9 +49,9 @@ package capacity;
     for (int i = count - 1; i >= 0; i--) begin
       id = devices[i].id;
       bytes = devices[i].bytes;
-      if ($isunknown(id) || id <= previous || id > 62)
+      if (has_unknown(id) || id <= previous || id > 62)
         result.problem = BAD_ID;
-      else if ($isunknown(bytes) || bytes < 16*1024 || bytes > 128*1024*1024 || !$onehot(bytes))
+      else if (!is_power_of_two(bytes) || bytes < 16*1024 || bytes > 128*1024*1024)
         result.problem = BAD_SIZE;
       else if (bytes > slot && slot < 32*1024)
         result.problem = SMALL_WINDOW;
